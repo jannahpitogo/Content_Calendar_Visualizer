@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import CalendarView from './components/CalendarView'
 import Layout, { type View } from './components/Layout'
+import LoginScreen from './components/LoginScreen'
 import PostFormModal from './components/PostFormModal'
 import PreviewPanel from './components/PreviewPanel'
 import ProfileView from './components/ProfileView'
 import { usePosts } from './hooks/usePosts'
+import { useSession } from './hooks/useSession'
 import { useProfile } from './lib/profile'
 import { isConfigured } from './lib/supabase'
 import type { Post } from './lib/types'
@@ -15,8 +17,10 @@ export default function App() {
   const [view, setView] = useState<View>('calendar')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [form, setForm] = useState<FormState>(null)
-  const { posts, loading, error, refresh } = usePosts()
-  const [profile, setProfile] = useProfile()
+  const { session, loading: sessionLoading } = useSession()
+  const user = session?.user ?? null
+  const { posts, loading, error, refresh } = usePosts(user?.id ?? null)
+  const [profile, setProfile] = useProfile(user)
 
   const selected = posts.find((p) => p.id === selectedId) ?? null
 
@@ -26,14 +30,19 @@ export default function App() {
     await refresh()
   }
 
+  if (!isConfigured) {
+    return (
+      <div className="m-6 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        Supabase isn't configured. Copy <code>.env.example</code> to <code>.env</code>, add your project URL and anon key,
+        then restart the dev server.
+      </div>
+    )
+  }
+  if (sessionLoading) return <p className="p-6 text-sm text-neutral-500">Loading…</p>
+  if (!user) return <LoginScreen />
+
   return (
-    <Layout view={view} onViewChange={setView}>
-      {!isConfigured && (
-        <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          Supabase isn't configured. Copy <code>.env.example</code> to <code>.env</code>, add your project URL and anon key,
-          then restart the dev server.
-        </div>
-      )}
+    <Layout view={view} onViewChange={setView} user={user}>
       {error && (
         <div className="mb-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
           Couldn't load posts: {error}

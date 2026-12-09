@@ -2,6 +2,7 @@ export type MediaType = 'image' | 'video'
 
 export interface Post {
   id: string
+  user_id: string
   title: string
   description: string | null
   post_date: string // YYYY-MM-DD

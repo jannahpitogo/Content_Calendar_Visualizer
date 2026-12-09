@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
 import { listPosts } from '../lib/posts'
-import { isConfigured } from '../lib/supabase'
 import type { Post } from '../lib/types'
 
-export function usePosts() {
+/** Loads the signed-in user's posts. Pass null when signed out. */
+export function usePosts(userId: string | null) {
   const [posts, setPosts] = useState<Post[]>([])
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(Boolean(userId))
   const [error, setError] = useState<string | null>(null)
 
   const refresh = useCallback(async () => {
-    if (!isConfigured) {
+    if (!userId) {
+      setPosts([])
       setLoading(false)
       return
     }
@@ -21,11 +22,12 @@ export function usePosts() {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [userId])
 
   useEffect(() => {
+    setLoading(Boolean(userId))
     refresh()
-  }, [refresh])
+  }, [refresh, userId])
 
   return { posts, loading, error, refresh }
 }

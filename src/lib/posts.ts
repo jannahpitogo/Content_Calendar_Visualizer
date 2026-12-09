@@ -14,8 +14,11 @@ export function validateFile(file: File): string | null {
 async function uploadFile(file: File) {
   const err = validateFile(file)
   if (err) throw new Error(err)
+  const { data: auth } = await supabase.auth.getUser()
+  if (!auth.user) throw new Error('You are signed out. Sign in again to upload.')
   const ext = file.name.split('.').pop() || 'bin'
-  const path = `${crypto.randomUUID()}.${ext}`
+  // Files live in a folder named after the user id; storage policies only allow writes there
+  const path = `${auth.user.id}/${crypto.randomUUID()}.${ext}`
   const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, file, {
     contentType: file.type,
   })
