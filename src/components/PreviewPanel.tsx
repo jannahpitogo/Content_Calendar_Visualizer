@@ -11,7 +11,7 @@ interface Props {
 
 export default function PreviewPanel({ post, profile, onEdit }: Props) {
   return (
-    <aside className="bg-white rounded-xl border border-neutral-200 p-4 h-full flex flex-col">
+    <aside className="bg-white rounded-xl border border-neutral-200 p-4 h-full min-h-0 flex flex-col">
       <div className="flex items-center justify-between mb-4">
         <h2 className="font-semibold">Preview</h2>
         {post && (
@@ -24,7 +24,7 @@ export default function PreviewPanel({ post, profile, onEdit }: Props) {
         )}
       </div>
       {post ? (
-        <div className="overflow-y-auto">
+        <div className="min-h-0 overflow-y-auto">
           <p className="text-sm font-medium mb-3 text-neutral-700">{post.title}</p>
           <InstagramPost post={post} profile={profile} />
         </div>

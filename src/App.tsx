@@ -1,5 +1,7 @@
 import { lazy, Suspense, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
+import type { CalendarPosition } from './components/CalendarView'
+import ErrorBoundary from './components/ErrorBoundary'
 import Layout, { type View } from './components/Layout'
 import LoginScreen from './components/LoginScreen'
 import PostFormModal from './components/PostFormModal'
@@ -38,10 +40,18 @@ function Workspace({ user }: { user: User }) {
   const [view, setView] = useState<View>('calendar')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [form, setForm] = useState<FormState>(null)
+  const [calendarPosition, setCalendarPosition] = useState<CalendarPosition | null>(null)
   const { posts, loading, error, apply } = usePosts()
   const [profile, setProfile] = useProfile(user)
 
   const selected = posts.find((p) => p.id === selectedId) ?? null
+
+  // Returning the previous value when nothing moved avoids a needless re-render
+  function rememberPosition(next: CalendarPosition) {
+    setCalendarPosition((prev) =>
+      prev && prev.view === next.view && prev.date.getTime() === next.date.getTime() ? prev : next,
+    )
+  }
 
   function handleSaved(post: Post | null) {
     const id = post?.id ?? form?.post?.id // post is null after a delete
@@ -62,16 +72,29 @@ function Workspace({ user }: { user: User }) {
       {view === 'calendar' ? (
         <div className="flex flex-col lg:flex-row gap-4 sm:gap-6">
           <div className="lg:w-[70%] min-w-0">
-            <Suspense fallback={<p className="text-sm text-neutral-500">Loading calendar…</p>}>
-              <CalendarView
-                posts={posts}
-                selectedId={selectedId}
-                onDateClick={(date) => setForm({ date, post: null })}
-                onPostClick={(p) => setSelectedId(p.id)}
-              />
-            </Suspense>
+            <ErrorBoundary
+              fallback={
+                <div className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
+                  Couldn't load the calendar.{' '}
+                  <button onClick={() => window.location.reload()} className="font-semibold underline">
+                    Reload
+                  </button>
+                </div>
+              }
+            >
+              <Suspense fallback={<p className="text-sm text-neutral-500">Loading calendar…</p>}>
+                <CalendarView
+                  initialPosition={calendarPosition}
+                  onPositionChange={rememberPosition}
+                  posts={posts}
+                  selectedId={selectedId}
+                  onDateClick={(date) => setForm({ date, post: null })}
+                  onPostClick={(p) => setSelectedId(p.id)}
+                />
+              </Suspense>
+            </ErrorBoundary>
           </div>
-          <div className="lg:w-[30%] lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-6rem)]">
+          <div className="lg:w-[30%] lg:flex lg:flex-col lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-6rem)]">
             <PreviewPanel post={selected} profile={profile} onEdit={(p) => setForm({ date: p.post_date, post: p })} />
           </div>
         </div>
@@ -86,6 +109,7 @@ function Workspace({ user }: { user: User }) {
           post={form.post}
           onClose={() => setForm(null)}
           onSaved={handleSaved}
+          onGone={(id) => apply(id, null)}
         />
       )}
     </Layout>

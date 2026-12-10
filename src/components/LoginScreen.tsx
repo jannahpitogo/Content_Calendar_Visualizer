@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { signInWithGoogle } from '../hooks/useSession'
+import { redirectError } from '../lib/supabase'
 
 function GoogleIcon() {
   return (
@@ -13,8 +14,15 @@ function GoogleIcon() {
 }
 
 export default function LoginScreen() {
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(redirectError)
   const [busy, setBusy] = useState(false)
+
+  // Coming back with the Back button can restore the page still showing "Redirecting…"
+  useEffect(() => {
+    const reset = (e: PageTransitionEvent) => e.persisted && setBusy(false)
+    window.addEventListener('pageshow', reset)
+    return () => window.removeEventListener('pageshow', reset)
+  }, [])
 
   async function login() {
     setBusy(true)

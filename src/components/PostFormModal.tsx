@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Trash2, Upload, X } from 'lucide-react'
-import { ACCEPTED_TYPES, createPost, deletePost, updatePost, validateFile } from '../lib/posts'
+import { useEscape } from '../hooks/useEscape'
+import { ACCEPTED_TYPES, createPost, deletePost, PostGoneError, updatePost, validateFile } from '../lib/posts'
 import type { Post } from '../lib/types'
 
 interface Props {
@@ -8,9 +9,10 @@ interface Props {
   post: Post | null // existing post when editing
   onClose: () => void
   onSaved: (post: Post | null) => void
+  onGone: (id: string) => void // the post being edited no longer exists
 }
 
-export default function PostFormModal({ date, post, onClose, onSaved }: Props) {
+export default function PostFormModal({ date, post, onClose, onSaved, onGone }: Props) {
   const [title, setTitle] = useState(post?.title ?? '')
   const [description, setDescription] = useState(post?.description ?? '')
   const [postDate, setPostDate] = useState(post?.post_date ?? date)
@@ -29,11 +31,28 @@ export default function PostFormModal({ date, post, onClose, onSaved }: Props) {
     return () => URL.revokeObjectURL(url)
   }, [file])
 
+  const dirty =
+    file !== null ||
+    title !== (post?.title ?? '') ||
+    description !== (post?.description ?? '') ||
+    postDate !== (post?.post_date ?? date)
+
+  function close() {
+    if (busy || (dirty && !confirm('Discard your changes?'))) return
+    onClose()
+  }
+  useEscape(close)
+
+  // A file dropped outside the upload box would otherwise replace the page
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !busy && onClose()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [busy, onClose])
+    const block = (e: DragEvent) => e.dataTransfer?.types.includes('Files') && e.preventDefault()
+    window.addEventListener('dragover', block)
+    window.addEventListener('drop', block)
+    return () => {
+      window.removeEventListener('dragover', block)
+      window.removeEventListener('drop', block)
+    }
+  }, [])
 
   const previewUrl = localUrl ?? post?.media_url ?? null
   const previewIsVideo = file ? file.type.startsWith('video/') : post?.media_type === 'video'
@@ -59,6 +78,7 @@ export default function PostFormModal({ date, post, onClose, onSaved }: Props) {
       const saved = post ? await updatePost(post, input) : await createPost(input)
       onSaved(saved)
     } catch (e) {
+      if (post && e instanceof PostGoneError) onGone(post.id)
       setError(e instanceof Error ? e.message : String(e))
       setBusy(false)
     }
@@ -79,7 +99,7 @@ export default function PostFormModal({ date, post, onClose, onSaved }: Props) {
   return (
     <div
       className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
-      onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}
+      onMouseDown={(e) => e.target === e.currentTarget && close()}
     >
       <form
         onSubmit={submit}
@@ -87,7 +107,7 @@ export default function PostFormModal({ date, post, onClose, onSaved }: Props) {
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-neutral-200">
           <h2 className="font-semibold">{post ? 'Edit post' : 'New post'}</h2>
-          <button type="button" onClick={onClose} disabled={busy} className="text-neutral-500 hover:text-neutral-900">
+          <button type="button" onClick={close} disabled={busy} className="text-neutral-500 hover:text-neutral-900">
             <X size={20} />
           </button>
         </div>
@@ -175,7 +195,7 @@ export default function PostFormModal({ date, post, onClose, onSaved }: Props) {
           )}
           <button
             type="button"
-            onClick={onClose}
+            onClick={close}
             disabled={busy}
             className="ml-auto px-4 py-2 text-sm rounded-lg hover:bg-neutral-100 disabled:opacity-50"
           >

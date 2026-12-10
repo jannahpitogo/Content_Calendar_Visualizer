@@ -14,13 +14,14 @@ const EXTENSIONS: Record<string, string> = {
   'video/mp4': 'mp4',
   'video/webm': 'webm',
   'video/quicktime': 'mov',
+  'video/x-m4v': 'm4v',
 }
 
 export const ACCEPTED_TYPES = Object.keys(EXTENSIONS).join(',')
 
 export function validateFile(file: File): string | null {
   if (!Object.hasOwn(EXTENSIONS, file.type)) {
-    return 'Use a JPEG, PNG, GIF, WebP or AVIF image, or an MP4, WebM or MOV video.'
+    return 'Use a JPEG, PNG, GIF, WebP or AVIF image, or an MP4, M4V, WebM or MOV video.'
   }
   if (file.size > MAX_FILE_BYTES) return 'File is larger than 50 MB.'
   return null
@@ -108,6 +109,12 @@ export async function createPost(input: PostInput): Promise<Post> {
   return data as Post
 }
 
+export class PostGoneError extends Error {
+  constructor() {
+    super('This post was deleted somewhere else, so it can’t be saved. Copy anything you need, then close this form.')
+  }
+}
+
 export async function updatePost(existing: Post, input: PostInput): Promise<Post> {
   const media = input.file ? await uploadFile(input.file) : null
   const { data, error } = await supabase
@@ -120,10 +127,10 @@ export async function updatePost(existing: Post, input: PostInput): Promise<Post
     })
     .eq('id', existing.id)
     .select()
-    .single()
-  if (error) {
+    .maybeSingle()
+  if (error || !data) {
     if (media) await removeFiles(media.media_path, media.thumb_path)
-    throw error
+    throw error ?? new PostGoneError()
   }
   if (media) await removeFiles(existing.media_path, existing.thumb_path)
   return data as Post

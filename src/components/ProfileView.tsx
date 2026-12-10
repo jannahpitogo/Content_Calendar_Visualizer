@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Camera, Grid3x3, Pencil, Play, X } from 'lucide-react'
+import { useEscape } from '../hooks/useEscape'
 import type { Profile } from '../lib/profile'
 import type { Post } from '../lib/types'
 import Avatar from './Avatar'
@@ -16,10 +17,22 @@ function ProfileEditor({ profile, onSave, onClose }: { profile: Profile; onSave:
   const [draft, setDraft] = useState(profile)
   const [error, setError] = useState<string | null>(null)
 
+  function close() {
+    const dirty = (['username', 'name', 'bio', 'avatar'] as const).some((k) => draft[k] !== profile[k])
+    if (dirty && !confirm('Discard your changes?')) return
+    onClose()
+  }
+  useEscape(close)
+
   function pickAvatar(file: File | undefined) {
     if (!file || !file.type.startsWith('image/')) return
     // Downscale to keep localStorage small
+    setError(null)
     const img = new Image()
+    img.onerror = () => {
+      URL.revokeObjectURL(img.src)
+      setError("This browser can't open that image. Try a JPEG or PNG.")
+    }
     img.onload = () => {
       const size = 200
       const canvas = document.createElement('canvas')
@@ -34,16 +47,19 @@ function ProfileEditor({ profile, onSave, onClose }: { profile: Profile; onSave:
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onMouseDown={(e) => e.target === e.currentTarget && close()}>
       <div className="bg-white rounded-xl w-full max-w-md p-5 space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="font-semibold">Edit profile</h2>
-          <button onClick={onClose} className="text-neutral-500 hover:text-neutral-900"><X size={20} /></button>
+          <button onClick={close} className="text-neutral-500 hover:text-neutral-900"><X size={20} /></button>
         </div>
         <label className="flex items-center gap-4 cursor-pointer">
           <Avatar profile={draft} size={64} />
           <span className="flex items-center gap-1.5 text-sm text-blue-600"><Camera size={16} /> Change photo</span>
-          <input type="file" accept="image/*" className="hidden" onChange={(e) => pickAvatar(e.target.files?.[0])} />
+          <input type="file" accept="image/*" className="hidden" onChange={(e) => {
+            pickAvatar(e.target.files?.[0])
+            e.target.value = '' // so picking the same file again still registers
+          }} />
         </label>
         {(['username', 'name'] as const).map((k) => (
           <label key={k} className="block">
@@ -66,7 +82,7 @@ function ProfileEditor({ profile, onSave, onClose }: { profile: Profile; onSave:
         </label>
         {error && <p className="text-sm text-red-600">{error}</p>}
         <div className="flex justify-end gap-2">
-          <button onClick={onClose} className="px-4 py-2 text-sm rounded-lg hover:bg-neutral-100">Cancel</button>
+          <button onClick={close} className="px-4 py-2 text-sm rounded-lg hover:bg-neutral-100">Cancel</button>
           <button
             onClick={() => {
               if (onSave(draft)) onClose()
@@ -85,6 +101,7 @@ function ProfileEditor({ profile, onSave, onClose }: { profile: Profile; onSave:
 export default function ProfileView({ posts, profile, onProfileChange }: Props) {
   const [open, setOpen] = useState<Post | null>(null)
   const [editing, setEditing] = useState(false)
+  useEscape(() => setOpen(null))
 
   return (
     <div className="max-w-[935px] mx-auto bg-white rounded-xl border border-neutral-200">

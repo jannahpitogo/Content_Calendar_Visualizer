@@ -38,8 +38,11 @@ export function useProfile(user: User) {
 
   /** Returns false if the browser refused to store the profile. */
   const setProfile = (p: Profile) => {
+    // Store only what differs from the Google account, so the rest keeps following it
+    const defaults = defaultsFor(user)
+    const edits = Object.fromEntries(Object.entries(p).filter(([k, v]) => v !== defaults[k as keyof Profile]))
     try {
-      localStorage.setItem(keyFor(user), JSON.stringify(p))
+      localStorage.setItem(keyFor(user), JSON.stringify(edits))
     } catch {
       return false
     }
