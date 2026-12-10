@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Trash2, Upload, X } from 'lucide-react'
 import { useEscape } from '../hooks/useEscape'
+import { errorMessage } from '../lib/errors'
 import { ACCEPTED_TYPES, createPost, deletePost, PostGoneError, updatePost, validateFile } from '../lib/posts'
 import type { Post } from '../lib/types'
 
@@ -79,7 +80,7 @@ export default function PostFormModal({ date, post, onClose, onSaved, onGone }: 
       onSaved(saved)
     } catch (e) {
       if (post && e instanceof PostGoneError) onGone(post.id)
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorMessage(e))
       setBusy(false)
     }
   }
@@ -91,7 +92,7 @@ export default function PostFormModal({ date, post, onClose, onSaved, onGone }: 
       await deletePost(post)
       onSaved(null)
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorMessage(e))
       setBusy(false)
     }
   }

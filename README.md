@@ -15,7 +15,7 @@ Built with React, TypeScript, Vite, Tailwind CSS, FullCalendar and Supabase. See
 ### 1. Database
 In the Supabase SQL Editor:
 
-- **New project:** run `supabase/schema.sql`, then `supabase/migrations/006_username_auth.sql`. Skip the other migrations.
+- **New project:** run `supabase/schema.sql`, then `supabase/migrations/006_username_auth.sql` and `007_captcha_attempts.sql`. Skip the other migrations.
 - **Existing project:** run the files in `supabase/migrations/` that you haven't run yet, in order.
 
 | Migration | What it does |
@@ -25,6 +25,7 @@ In the Supabase SQL Editor:
 | `004_performance.sql` | Adds thumbnail columns and an index. Required by the current app. |
 | `005_m4v_uploads.sql` | Allows `.m4v` videos |
 | `006_username_auth.sql` | Usernames and login rate limiting |
+| `007_captcha_attempts.sql` | Failed human checks no longer count as login attempts. Redeploy the `login` function after it. |
 
 If your project had posts before sign-in existed, run `002`, sign in once, then run the `update ... where user_id is null` statement at the bottom of that file with your email. Then continue with `003` onwards.
 
@@ -77,7 +78,7 @@ Use the publishable (anon) key, never the secret or service-role key.
 - **Accounts:** register with a username, email and password, confirm the email, then log in with the username and password. Or continue with Google.
 - **Forgot password:** enter your email, then open the link in the same browser.
 - **Calendar:** click a date to create a post with a title, caption and image or video. Click a post to preview it; use **Edit** to change or delete it.
-- **Uploads:** JPEG, PNG, GIF, WebP or AVIF images, or MP4, M4V, WebM or MOV videos, up to 50 MB.
+- **Uploads:** JPEG, PNG, GIF, WebP or AVIF images, or MP4, M4V, WebM or MOV videos, up to 50 MB. Location and camera details are removed from JPEG, PNG and WebP images before upload, but **not from GIF, AVIF or video files**.
 - **Profile:** a 3-column grid, newest first. Click a tile to open the post. Name and photo start from your Google account; **Edit profile** overrides them in this browser only.
 - **Sign out** with the icon in the top-right corner.
 

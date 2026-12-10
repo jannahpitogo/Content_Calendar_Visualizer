@@ -1,3 +1,4 @@
+import { stripMetadata } from './metadata'
 import { supabase, MEDIA_BUCKET } from './supabase'
 import { makeThumbnail } from './thumbnail'
 import type { MediaType, Post, PostInput } from './types'
@@ -47,7 +48,7 @@ async function uploadFile(file: File) {
   const name = `${auth.session.user.id}/${crypto.randomUUID()}`
   const media_type: MediaType = file.type.startsWith('video/') ? 'video' : 'image'
   const media_path = `${name}.${EXTENSIONS[file.type]}`
-  const media_url = await store(media_path, file, file.type)
+  const media_url = await store(media_path, await stripMetadata(file), file.type)
 
   let thumb_path: string | null = null
   let thumb_url: string | null = null
@@ -90,9 +91,15 @@ export async function listPosts(): Promise<Post[]> {
   }
 }
 
+/**
+ * True only if the database turned the write down. After a lost connection or a server error the
+ * row may have been saved and point at the new files, so they must be kept.
+ */
+const wasRefused = (status: number) => status >= 400 && status < 500
+
 export async function createPost(input: PostInput): Promise<Post> {
   const media = input.file ? await uploadFile(input.file) : null
-  const { data, error } = await supabase
+  const { data, error, status } = await supabase
     .from('posts')
     .insert({
       title: input.title,
@@ -103,7 +110,7 @@ export async function createPost(input: PostInput): Promise<Post> {
     .select()
     .single()
   if (error) {
-    if (media) await removeFiles(media.media_path, media.thumb_path)
+    if (media && wasRefused(status)) await removeFiles(media.media_path, media.thumb_path)
     throw error
   }
   return data as Post
@@ -117,7 +124,11 @@ export class PostGoneError extends Error {
 
 export async function updatePost(existing: Post, input: PostInput): Promise<Post> {
   const media = input.file ? await uploadFile(input.file) : null
-  const { data, error } = await supabase
+  // The post may have been given another file since the form was opened
+  const current = media
+    ? (await supabase.from('posts').select('media_path, thumb_path').eq('id', existing.id).maybeSingle()).data
+    : null
+  const { data, error, status } = await supabase
     .from('posts')
     .update({
       title: input.title,
@@ -129,15 +140,20 @@ export async function updatePost(existing: Post, input: PostInput): Promise<Post
     .select()
     .maybeSingle()
   if (error || !data) {
-    if (media) await removeFiles(media.media_path, media.thumb_path)
+    // No error and no row means the post is gone, so nothing points at the new files
+    if (media && (!error || wasRefused(status))) await removeFiles(media.media_path, media.thumb_path)
     throw error ?? new PostGoneError()
   }
-  if (media) await removeFiles(existing.media_path, existing.thumb_path)
+  if (media) {
+    const old = current ?? existing
+    await removeFiles(old.media_path, old.thumb_path)
+  }
   return data as Post
 }
 
 export async function deletePost(post: Post): Promise<void> {
-  const { error } = await supabase.from('posts').delete().eq('id', post.id)
+  // Ask for the deleted row: its files may differ from the copy this tab has
+  const { data, error } = await supabase.from('posts').delete().eq('id', post.id).select('media_path, thumb_path')
   if (error) throw error
-  await removeFiles(post.media_path, post.thumb_path)
+  for (const row of data) await removeFiles(row.media_path, row.thumb_path)
 }

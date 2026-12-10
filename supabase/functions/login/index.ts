@@ -56,7 +56,12 @@ Deno.serve(async (req) => {
     const { data, error } = await auth.auth.signInWithPassword({ email, password, options: { captchaToken } })
     if (error || !data.session) {
       if (error?.status === 429) return reply(429, { error: 'too_many_attempts' })
-      if (error?.code === 'captcha_failed') return reply(400, { error: 'captcha_failed' })
+      if (error?.code === 'captcha_failed') {
+        // The password was never checked, so this attempt doesn't count
+        const undo = await admin.rpc('forget_login_attempt', { p_username: username, p_ip: ip })
+        if (undo.error) console.error('forget_login_attempt failed', undo.error.message)
+        return reply(400, { error: 'captcha_failed' })
+      }
       return rejected()
     }
 

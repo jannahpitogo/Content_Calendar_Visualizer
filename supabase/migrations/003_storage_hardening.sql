@@ -12,7 +12,7 @@ create policy "media own read" on storage.objects for select to authenticated
 update storage.buckets
 set allowed_mime_types = array[
   'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif',
-  'video/mp4', 'video/webm', 'video/quicktime'
+  'video/mp4', 'video/webm', 'video/quicktime', 'video/x-m4v'
 ]
 where id = 'media';
 

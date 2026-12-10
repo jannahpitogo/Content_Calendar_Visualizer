@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 export const TURNSTILE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined
 
@@ -18,6 +18,7 @@ const SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=exp
 /** Cloudflare's "are you human" check. Change the `key` to get a fresh token: each works once. */
 export default function Turnstile({ onToken }: { onToken: (token: string) => void }) {
   const box = useRef<HTMLDivElement>(null)
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     let id: string | undefined
@@ -31,6 +32,10 @@ export default function Turnstile({ onToken }: { onToken: (token: string) => voi
       })
     }
     let script = document.querySelector<HTMLScriptElement>(`script[src="${SCRIPT}"]`)
+    const fail = () => {
+      script?.remove() // so that the next attempt downloads it again
+      setFailed(true)
+    }
     if (window.turnstile) show()
     else {
       if (!script) {
@@ -39,13 +44,24 @@ export default function Turnstile({ onToken }: { onToken: (token: string) => voi
         document.head.append(script)
       }
       script.addEventListener('load', show)
+      script.addEventListener('error', fail)
     }
     return () => {
       cancelled = true
       script?.removeEventListener('load', show)
+      script?.removeEventListener('error', fail)
       if (id) window.turnstile?.remove(id)
     }
   }, [onToken])
 
-  return <div ref={box} className="flex justify-center" />
+  return (
+    <>
+      <div ref={box} className="flex justify-center" />
+      {failed && (
+        <p role="alert" className="text-sm text-red-600">
+          Couldn’t load the human check. Turn off any content blocker, then reload the page.
+        </p>
+      )}
+    </>
+  )
 }

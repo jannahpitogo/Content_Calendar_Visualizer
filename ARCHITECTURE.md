@@ -47,6 +47,8 @@ React 19, TypeScript, Vite, Tailwind CSS 4, FullCalendar 7, Supabase (`@supabase
 | `src/lib/posts.ts` | Post queries, file validation, upload and cleanup |
 | `src/lib/thumbnail.ts` | Makes small JPEG copies of images in the browser |
 | `src/lib/profile.ts` | Profile defaults from Google plus local edits |
+| `src/lib/metadata.ts` | Removes location and camera details from images before upload |
+| `src/lib/errors.ts` | Reads the message from any kind of error |
 | `src/lib/types.ts` | `Post` and `PostInput` |
 | `supabase/` | Schema for new projects and migrations for existing ones |
 
@@ -80,11 +82,12 @@ Files live in the `media` bucket at `<user id>/<random uuid>.<ext>`, with thumbn
 
 - **Sign-in:** Google OAuth, or username and password, through Supabase Auth (PKCE flow). Passwords are hashed by Supabase; the app never stores them.
 - **Usernames:** `public.usernames` is closed to browsers. `supabase/functions/login` looks up the email on the server, so it is never revealed, and gives the same answer for an unknown username and a wrong password.
-- **Guessing:** per 15 minutes, 5 attempts per username and address, 30 per address and 50 per username. The last one means a determined attacker can temporarily block a username's log in. Email and password calls made straight to Supabase skip these limits and rely on Supabase's own and on CAPTCHA.
+- **Guessing:** per 15 minutes, 5 attempts per username and address, 30 per address and 50 per username. Requests that fail the CAPTCHA are not counted. The last one means a determined attacker can temporarily block a username's log in. Email and password calls made straight to Supabase skip these limits and rely on Supabase's own and on CAPTCHA.
 - **New passwords:** at least 12 characters and checked against Have I Been Pwned (only 5 characters of a hash are sent). These browser checks can be bypassed; the dashboard's minimum length can't.
 - **Posts:** row-level security limits every operation to the owner. Signed-out visitors have no table access.
 - **Files:** only the owner can list, upload, replace or delete files in their folder. The bucket is public, so **anyone with a file's exact URL can view it**.
 - **Uploads:** 50 MB and an allowed list of image and video types, enforced by the bucket. The browser check in `lib/posts.ts` only gives earlier feedback.
+- **Image metadata:** location and camera details are stripped from JPEG, PNG and WebP in the browser; GIF, AVIF and video files are uploaded as they are.
 - **Keys:** the app uses the publishable (anon) key, which is safe to ship. Never put a secret or service-role key in a `VITE_` variable.
 
 The allowed types are listed in both `src/lib/posts.ts` and `supabase/`. Change them together.
@@ -103,7 +106,7 @@ sequenceDiagram
     P->>S: upload thumbnail (images only)
   end
   P->>D: insert or update row
-  alt Row write fails
+  alt Row write is refused
     P->>S: remove the new files
     P-->>F: error
   else Success
@@ -112,7 +115,7 @@ sequenceDiagram
   end
 ```
 
-Deleting a post removes the row first, then its files. A failed file removal is logged to the console and does not undo the change.
+If the connection drops during the row write, the new files are kept, because the row may have been saved. Deleting a post removes the row first, then its files. A failed file removal is logged to the console and does not undo the change.
 
 ## Loading
 

@@ -6,12 +6,18 @@ const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 export const isConfigured = Boolean(url && key)
 
 // A failed sign-in comes back with the reason in the URL. Read it before the client starts.
+// Anyone can write such a link, so show our own wording and never the text from the URL.
 function readRedirectError() {
   const { search, hash, pathname } = window.location
-  const message =
-    new URLSearchParams(hash.slice(1)).get('error_description') ?? new URLSearchParams(search).get('error_description')
-  if (message) window.history.replaceState(null, '', pathname)
-  return message
+  const params = [new URLSearchParams(hash.slice(1)), new URLSearchParams(search)]
+  const get = (name: string) => params[0].get(name) ?? params[1].get(name)
+  const code = get('error_code')
+  const reason = get('error')
+  if (!code && !reason && !get('error_description')) return null
+  window.history.replaceState(null, '', pathname)
+  if (code === 'otp_expired') return 'That email link has expired or was already used. Request a new one.'
+  if (reason === 'access_denied') return 'Sign-in was cancelled or not allowed.'
+  return 'Sign-in failed. Please try again.'
 }
 
 export const redirectError = readRedirectError()
@@ -21,16 +27,35 @@ export const supabase = createClient(url || 'http://localhost', key || 'missing-
   auth: { flowType: 'pkce' },
 })
 
-// Set when the page was opened from a password reset email. Listening here, before React
-// renders, means the event can't be missed.
-let recovering = false
-supabase.auth.onAuthStateChange((event) => {
-  if (event === 'PASSWORD_RECOVERY') recovering = true
-  if (event === 'SIGNED_OUT') recovering = false
-})
-export const isRecovering = () => recovering
-export const endRecovery = () => {
-  recovering = false
+// Set when the page was opened from a password reset email, and kept in storage so that reloading
+// doesn't skip choosing a new password. Listening here, before React renders, means the event can't be missed.
+const RECOVERY_KEY = 'content-calendar-recovery'
+
+function readRecovery() {
+  try {
+    return localStorage.getItem(RECOVERY_KEY)
+  } catch {
+    return null
+  }
 }
+
+let recoveringUser = readRecovery()
+
+function setRecoveringUser(id: string | null) {
+  recoveringUser = id
+  try {
+    if (id) localStorage.setItem(RECOVERY_KEY, id)
+    else localStorage.removeItem(RECOVERY_KEY)
+  } catch {
+    // Storage is blocked; the flag then lasts until the page is reloaded
+  }
+}
+
+supabase.auth.onAuthStateChange((event, session) => {
+  if (event === 'PASSWORD_RECOVERY') setRecoveringUser(session?.user.id ?? null)
+  if (event === 'SIGNED_OUT') setRecoveringUser(null)
+})
+export const isRecovering = (userId: string | undefined) => Boolean(userId) && userId === recoveringUser
+export const endRecovery = () => setRecoveringUser(null)
 
 export const MEDIA_BUCKET = 'media'

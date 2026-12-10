@@ -13,7 +13,7 @@ export function useSession() {
     // Fires once with the stored session on subscribe, then on every change
     const { data } = supabase.auth.onAuthStateChange((_event, s) => {
       setSession(s)
-      setRecovering(isRecovering())
+      setRecovering(isRecovering(s?.user.id))
       setLoading(false)
     })
     return () => data.subscription.unsubscribe()

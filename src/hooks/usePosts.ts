@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { errorMessage } from '../lib/errors'
 import { listPosts } from '../lib/posts'
 import type { Post } from '../lib/types'
 
@@ -25,7 +26,7 @@ export function usePosts() {
     } catch (e) {
       if (request !== latest.current) return
       loaded.current = false
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorMessage(e))
     }
     setLoading(false)
   }, [])

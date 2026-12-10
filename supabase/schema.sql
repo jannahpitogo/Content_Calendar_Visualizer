@@ -1,4 +1,4 @@
--- Fresh setup (new Supabase project): run this, then migrations/006_username_auth.sql.
+-- Fresh setup (new Supabase project): run this, then migrations/006 and 007.
 -- Existing projects: run the files in migrations/ instead.
 
 create table if not exists public.posts (
