@@ -1,6 +1,6 @@
 # Architecture
 
-Content Calendar is a single-page React app with no server of its own. The browser talks directly to Supabase for sign-in, data and files, so **access control lives in the database and storage policies**, not in the app code.
+Content Calendar is a single-page React app with one small server function. The browser talks directly to Supabase for registration, data and files (username log in goes through the `login` function), so **access control lives in the database and storage policies**, not in the app code.
 
 ```mermaid
 flowchart LR
@@ -78,7 +78,10 @@ Files live in the `media` bucket at `<user id>/<random uuid>.<ext>`, with thumbn
 
 ## Security
 
-- **Sign-in:** Google OAuth through Supabase Auth.
+- **Sign-in:** Google OAuth, or username and password, through Supabase Auth (PKCE flow). Passwords are hashed by Supabase; the app never stores them.
+- **Usernames:** `public.usernames` is closed to browsers. `supabase/functions/login` looks up the email on the server, so it is never revealed, and gives the same answer for an unknown username and a wrong password.
+- **Guessing:** per 15 minutes, 5 attempts per username and address, 30 per address and 50 per username. The last one means a determined attacker can temporarily block a username's log in. Email and password calls made straight to Supabase skip these limits and rely on Supabase's own and on CAPTCHA.
+- **New passwords:** at least 12 characters and checked against Have I Been Pwned (only 5 characters of a hash are sent). These browser checks can be bypassed; the dashboard's minimum length can't.
 - **Posts:** row-level security limits every operation to the owner. Signed-out visitors have no table access.
 - **Files:** only the owner can list, upload, replace or delete files in their folder. The bucket is public, so **anyone with a file's exact URL can view it**.
 - **Uploads:** 50 MB and an allowed list of image and video types, enforced by the bucket. The browser check in `lib/posts.ts` only gives earlier feedback.
@@ -118,6 +121,8 @@ The calendar library is downloaded only after sign-in (`lazy` import in `App.tsx
 ## Known limitations
 
 - No automated tests.
+- Google accounts have no username and can't add one.
+- Registering again before confirming keeps the first username.
 - Closing the tab mid-upload can leave unused files in storage.
 - Deleting a user in Supabase removes their posts but not their files.
 - Profile edits are stored in one browser and don't sync between devices.

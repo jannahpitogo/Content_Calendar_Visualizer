@@ -1,4 +1,5 @@
--- Fresh setup (new Supabase project). Existing projects: run the files in migrations/ instead.
+-- Fresh setup (new Supabase project): run this, then migrations/006_username_auth.sql.
+-- Existing projects: run the files in migrations/ instead.
 
 create table if not exists public.posts (
   id uuid primary key default gen_random_uuid(),

@@ -1,6 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { signInWithGoogle } from '../hooks/useSession'
+import { logIn, register, requestPasswordReset } from '../lib/auth'
+import { MAX_PASSWORD, MIN_PASSWORD } from '../lib/password'
 import { redirectError } from '../lib/supabase'
+import { AuthCard, Field, primaryButton } from './AuthCard'
+import Turnstile, { TURNSTILE_KEY } from './Turnstile'
+
+type Mode = 'login' | 'register' | 'forgot'
+
+const TEXT: Record<Mode, { subtitle: string; submit: string }> = {
+  login: { subtitle: 'Plan your Instagram posts. Sign in to see your calendar.', submit: 'Log in' },
+  register: { subtitle: 'Create your account.', submit: 'Register' },
+  forgot: { subtitle: 'We’ll email you a link to reset your password.', submit: 'Send reset link' },
+}
 
 function GoogleIcon() {
   return (
@@ -14,8 +26,15 @@ function GoogleIcon() {
 }
 
 export default function LoginScreen() {
+  const [mode, setMode] = useState<Mode>('login')
+  const [username, setUsername] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(redirectError)
+  const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [captcha, setCaptcha] = useState('')
+  const [attempt, setAttempt] = useState(0)
 
   // Coming back with the Back button can restore the page still showing "Redirecting…"
   useEffect(() => {
@@ -24,7 +43,41 @@ export default function LoginScreen() {
     return () => window.removeEventListener('pageshow', reset)
   }, [])
 
-  async function login() {
+  function show(next: Mode) {
+    setMode(next)
+    setPassword('')
+    setCaptcha('')
+    setError(null)
+    setNotice(null)
+  }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setBusy(true)
+    setError(null)
+    setNotice(null)
+    const token = captcha || undefined
+    const failure =
+      mode === 'login'
+        ? await logIn(username, password, token)
+        : mode === 'register'
+          ? await register(username, email, password, token)
+          : await requestPasswordReset(email, token)
+    setBusy(false)
+    setCaptcha('')
+    setAttempt((n) => n + 1) // a captcha token only works once
+    if (failure) return setError(failure)
+    if (mode === 'login') return // the session change replaces this screen
+    show('login')
+    // Worded so it doesn't reveal whether an email has an account
+    setNotice(
+      mode === 'register'
+        ? 'Check your email for a confirmation link, then log in. Nothing arrived? You may already have an account.'
+        : 'If that email has an account, a reset link is on its way. Open it in this browser.',
+    )
+  }
+
+  async function google() {
     setBusy(true)
     setError(null)
     const { error } = await signInWithGoogle()
@@ -34,24 +87,69 @@ export default function LoginScreen() {
     }
   }
 
+  const link = (to: Mode, label: string) => (
+    <button type="button" onClick={() => show(to)} disabled={busy} className="font-medium underline">
+      {label}
+    </button>
+  )
+
   return (
-    <div className="min-h-full flex items-center justify-center p-6">
-      <div className="bg-white border border-neutral-200 rounded-2xl p-8 w-full max-w-sm text-center space-y-6 shadow-sm">
-        <div className="space-y-2">
-          <h1 className="text-2xl font-semibold bg-gradient-to-r from-amber-500 via-pink-600 to-purple-600 bg-clip-text text-transparent">
-            Content Calendar
-          </h1>
-          <p className="text-sm text-neutral-500">Plan your Instagram posts. Sign in to see your calendar.</p>
-        </div>
-        <button
-          onClick={login}
-          disabled={busy}
-          className="w-full flex items-center justify-center gap-3 border border-neutral-300 rounded-lg py-2.5 text-sm font-medium hover:bg-neutral-50 disabled:opacity-50"
-        >
-          <GoogleIcon /> {busy ? 'Redirecting…' : 'Continue with Google'}
+    <AuthCard subtitle={TEXT[mode].subtitle}>
+      {notice && <p role="status" className="text-sm text-green-700">{notice}</p>}
+      <form onSubmit={submit} className="space-y-3">
+        {mode !== 'forgot' && (
+          <Field
+            label="Username"
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            minLength={3}
+            maxLength={20}
+            pattern="[A-Za-z0-9_]+"
+            title="Letters, numbers and underscores"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+          />
+        )}
+        {mode !== 'login' && (
+          <Field label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        )}
+        {mode !== 'forgot' && (
+          <Field
+            label={mode === 'register' ? `Password (at least ${MIN_PASSWORD} characters)` : 'Password'}
+            type="password"
+            autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+            minLength={mode === 'register' ? MIN_PASSWORD : undefined}
+            maxLength={MAX_PASSWORD}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        )}
+        {TURNSTILE_KEY && <Turnstile key={`${mode}-${attempt}`} onToken={setCaptcha} />}
+        {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+        <button disabled={busy || Boolean(TURNSTILE_KEY && !captcha)} className={primaryButton}>
+          {busy ? 'Please wait…' : TEXT[mode].submit}
         </button>
-        {error && <p className="text-sm text-red-600">{error}</p>}
+      </form>
+
+      <div className="text-sm text-neutral-500 space-y-1">
+        {mode === 'login' ? (
+          <>
+            <p>{link('forgot', 'Forgot password?')}</p>
+            <p>No account? {link('register', 'Register')}</p>
+          </>
+        ) : (
+          <p>{link('login', 'Back to log in')}</p>
+        )}
       </div>
-    </div>
+
+      <button
+        onClick={google}
+        disabled={busy}
+        className="w-full flex items-center justify-center gap-3 border border-neutral-300 rounded-lg py-2.5 text-sm font-medium hover:bg-neutral-50 disabled:opacity-50"
+      >
+        <GoogleIcon /> Continue with Google
+      </button>
+    </AuthCard>
   )
 }

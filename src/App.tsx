@@ -6,6 +6,7 @@ import Layout, { type View } from './components/Layout'
 import LoginScreen from './components/LoginScreen'
 import PostFormModal from './components/PostFormModal'
 import PreviewPanel from './components/PreviewPanel'
+import NewPasswordScreen from './components/NewPasswordScreen'
 import ProfileView from './components/ProfileView'
 import { usePosts } from './hooks/usePosts'
 import { useSession } from './hooks/useSession'
@@ -19,7 +20,7 @@ const CalendarView = lazy(() => import('./components/CalendarView'))
 type FormState = { date: string; post: Post | null } | null
 
 export default function App() {
-  const { session, loading } = useSession()
+  const { session, loading, recovering, finishRecovery } = useSession()
 
   if (!isConfigured) {
     return (
@@ -31,6 +32,7 @@ export default function App() {
   }
   if (loading) return <p className="p-6 text-sm text-neutral-500">Loading…</p>
   if (!session) return <LoginScreen />
+  if (recovering) return <NewPasswordScreen onDone={finishRecovery} />
 
   // The key resets all per-user state when the account changes
   return <Workspace key={session.user.id} user={session.user} />

@@ -16,6 +16,21 @@ function readRedirectError() {
 
 export const redirectError = readRedirectError()
 
-export const supabase = createClient(url || 'http://localhost', key || 'missing-key')
+// PKCE keeps session tokens out of the address bar and browser history
+export const supabase = createClient(url || 'http://localhost', key || 'missing-key', {
+  auth: { flowType: 'pkce' },
+})
+
+// Set when the page was opened from a password reset email. Listening here, before React
+// renders, means the event can't be missed.
+let recovering = false
+supabase.auth.onAuthStateChange((event) => {
+  if (event === 'PASSWORD_RECOVERY') recovering = true
+  if (event === 'SIGNED_OUT') recovering = false
+})
+export const isRecovering = () => recovering
+export const endRecovery = () => {
+  recovering = false
+}
 
 export const MEDIA_BUCKET = 'media'

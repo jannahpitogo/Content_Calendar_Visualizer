@@ -10,13 +10,13 @@ export interface Profile {
 
 const FALLBACK: Profile = { username: 'your.brand', name: 'Your Brand', bio: 'Planning great content ✨', avatar: '' }
 
-/** Defaults come from the Google account; edits are saved per user in localStorage. */
+/** Defaults come from the account; edits are saved per user in localStorage. */
 function defaultsFor(user: User): Profile {
   const meta = user.user_metadata ?? {}
   return {
     ...FALLBACK,
-    username: (user.email?.split('@')[0] ?? FALLBACK.username).toLowerCase(),
-    name: meta.full_name ?? meta.name ?? FALLBACK.name,
+    username: (meta.username ?? user.email?.split('@')[0] ?? FALLBACK.username).toLowerCase(),
+    name: meta.full_name ?? meta.name ?? meta.username ?? FALLBACK.name,
     avatar: meta.avatar_url ?? meta.picture ?? '',
   }
 }
