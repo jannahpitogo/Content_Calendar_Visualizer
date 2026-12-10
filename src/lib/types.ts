@@ -9,6 +9,8 @@ export interface Post {
   media_url: string | null
   media_path: string | null
   media_type: MediaType | null
+  thumb_url: string | null // small copy of an image; null for videos and older posts
+  thumb_path: string | null
   created_at: string
 }
 

@@ -1,6 +1,6 @@
 import type { Post } from '../lib/types'
 
-export default function Media({ post, controls = true }: { post: Post; controls?: boolean }) {
+export default function Media({ post, thumbnail = false }: { post: Post; thumbnail?: boolean }) {
   if (!post.media_url) {
     return (
       <div className="w-full h-full flex items-center justify-center bg-neutral-100 text-neutral-400 text-sm p-4 text-center">
@@ -13,12 +13,19 @@ export default function Media({ post, controls = true }: { post: Post; controls?
       <video
         src={post.media_url}
         className="w-full h-full object-cover bg-black"
-        controls={controls}
-        muted={!controls}
+        controls={!thumbnail}
+        muted={thumbnail}
         playsInline
         preload="metadata"
       />
     )
   }
-  return <img src={post.media_url} alt={post.title} className="w-full h-full object-cover" />
+  return (
+    <img
+      src={(thumbnail && post.thumb_url) || post.media_url}
+      alt={post.title}
+      loading="lazy"
+      className="w-full h-full object-cover"
+    />
+  )
 }

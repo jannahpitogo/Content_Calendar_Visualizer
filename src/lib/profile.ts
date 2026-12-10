@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 
 export interface Profile {
@@ -11,8 +11,7 @@ export interface Profile {
 const FALLBACK: Profile = { username: 'your.brand', name: 'Your Brand', bio: 'Planning great content ✨', avatar: '' }
 
 /** Defaults come from the Google account; edits are saved per user in localStorage. */
-function defaultsFor(user: User | null): Profile {
-  if (!user) return FALLBACK
+function defaultsFor(user: User): Profile {
   const meta = user.user_metadata ?? {}
   return {
     ...FALLBACK,
@@ -22,7 +21,7 @@ function defaultsFor(user: User | null): Profile {
   }
 }
 
-function load(user: User | null): Profile {
+function load(user: User): Profile {
   const base = defaultsFor(user)
   try {
     return { ...base, ...JSON.parse(localStorage.getItem(keyFor(user)) || '{}') }
@@ -31,20 +30,21 @@ function load(user: User | null): Profile {
   }
 }
 
-const keyFor = (user: User | null) => `content-calendar-profile:${user?.id ?? 'guest'}`
+const keyFor = (user: User) => `content-calendar-profile:${user.id}`
 
-export function useProfile(user: User | null) {
-  const [state, setState] = useState(() => ({ userId: user?.id, profile: load(user) }))
+/** The caller must remount (key by user id) when the user changes. */
+export function useProfile(user: User) {
+  const [profile, setState] = useState(() => load(user))
 
-  // Reload when a different user signs in
-  const profile = state.userId === user?.id ? state.profile : load(user)
-  useEffect(() => {
-    if (state.userId !== user?.id) setState({ userId: user?.id, profile: load(user) })
-  }, [user, state.userId])
-
+  /** Returns false if the browser refused to store the profile. */
   const setProfile = (p: Profile) => {
-    setState({ userId: user?.id, profile: p })
-    localStorage.setItem(keyFor(user), JSON.stringify(p))
+    try {
+      localStorage.setItem(keyFor(user), JSON.stringify(p))
+    } catch {
+      return false
+    }
+    setState(p)
+    return true
   }
 
   return [profile, setProfile] as const

@@ -4,7 +4,7 @@ Plan Instagram posts on a calendar (Month / Week / Day / List), preview each pos
 
 ## Setup
 1. Create a free project at [supabase.com](https://supabase.com).
-2. In the SQL Editor, run `supabase/schema.sql`. It creates the `posts` table and a public `media` storage bucket with open policies.
+2. In the SQL Editor, run `supabase/schema.sql`. It creates the `posts` table and a public `media` storage bucket, with access limited to each file's and post's owner.
 3. `cp .env.example .env`, then fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (Project Settings → API).
 4. `npm install && npm run dev`
 
@@ -21,10 +21,10 @@ Each account signs in with Google and only sees its own posts.
 5. **Supabase → Authentication → URL Configuration**: set **Site URL** to `http://localhost:5173` and add it under **Redirect URLs** (add your deployed URL too when you have one).
 6. Database:
    - **New project**: run `supabase/schema.sql`.
-   - **Existing project** (set up before sign-in existed): run `supabase/migrations/002_google_auth.sql`, sign in once, then run the `update ... where user_id is null` statement at the bottom of that file with your email to keep your old posts.
+   - **Existing project** (set up before sign-in existed): run `supabase/migrations/002_google_auth.sql`, sign in once, then run the `update ... where user_id is null` statement at the bottom of that file with your email to keep your old posts. Then run `supabase/migrations/003_storage_hardening.sql` and `supabase/migrations/004_performance.sql`.
 
 ## Usage
-- **Calendar**: click a date to create a post (title, caption, image/video up to 50 MB). Click a post to preview it on the right; use **Edit** there to change or delete it.
+- **Calendar**: click a date to create a post (title, caption, JPEG/PNG/GIF/WebP/AVIF image or MP4/WebM/MOV video up to 50 MB). Click a post to preview it on the right; use **Edit** there to change or delete it.
 - **Profile**: a 3-column grid, newest first. Click a tile to open the post. Name and photo start from your Google account; **Edit profile** overrides them (saved per account in this browser's localStorage).
 - **Sign out** with the icon in the top-right corner.
 

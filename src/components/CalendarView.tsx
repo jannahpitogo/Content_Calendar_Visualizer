@@ -27,7 +27,7 @@ function EventContent({ info }: { info: EventDisplayInfo }) {
         (post.media_type === 'video' ? (
           <Video size={14} className="shrink-0" />
         ) : (
-          <img src={post.media_url} alt="" className="fc-event-thumb" />
+          <img src={post.thumb_url ?? post.media_url} alt="" loading="lazy" className="fc-event-thumb" />
         ))}
       <span className="truncate text-xs font-medium">{post.title}</span>
     </div>

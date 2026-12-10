@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Camera, Grid3x3, Pencil, Play, X } from 'lucide-react'
 import type { Profile } from '../lib/profile'
 import type { Post } from '../lib/types'
@@ -9,11 +9,12 @@ import Media from './Media'
 interface Props {
   posts: Post[]
   profile: Profile
-  onProfileChange: (p: Profile) => void
+  onProfileChange: (p: Profile) => boolean
 }
 
-function ProfileEditor({ profile, onSave, onClose }: { profile: Profile; onSave: (p: Profile) => void; onClose: () => void }) {
+function ProfileEditor({ profile, onSave, onClose }: { profile: Profile; onSave: (p: Profile) => boolean; onClose: () => void }) {
   const [draft, setDraft] = useState(profile)
+  const [error, setError] = useState<string | null>(null)
 
   function pickAvatar(file: File | undefined) {
     if (!file || !file.type.startsWith('image/')) return
@@ -63,10 +64,14 @@ function ProfileEditor({ profile, onSave, onClose }: { profile: Profile; onSave:
             className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm"
           />
         </label>
+        {error && <p className="text-sm text-red-600">{error}</p>}
         <div className="flex justify-end gap-2">
           <button onClick={onClose} className="px-4 py-2 text-sm rounded-lg hover:bg-neutral-100">Cancel</button>
           <button
-            onClick={() => { onSave(draft); onClose() }}
+            onClick={() => {
+              if (onSave(draft)) onClose()
+              else setError("Couldn't save: this browser's storage is full or blocked.")
+            }}
             className="px-4 py-2 text-sm rounded-lg bg-neutral-900 text-white hover:bg-neutral-700"
           >
             Save
@@ -80,15 +85,6 @@ function ProfileEditor({ profile, onSave, onClose }: { profile: Profile; onSave:
 export default function ProfileView({ posts, profile, onProfileChange }: Props) {
   const [open, setOpen] = useState<Post | null>(null)
   const [editing, setEditing] = useState(false)
-
-  // Newest date first, like a real Instagram profile
-  const sorted = useMemo(
-    () =>
-      [...posts].sort(
-        (a, b) => b.post_date.localeCompare(a.post_date) || b.created_at.localeCompare(a.created_at),
-      ),
-    [posts],
-  )
 
   return (
     <div className="max-w-[935px] mx-auto bg-white rounded-xl border border-neutral-200">
@@ -122,13 +118,13 @@ export default function ProfileView({ posts, profile, onProfileChange }: Props) 
         </span>
       </div>
 
-      {sorted.length === 0 ? (
+      {posts.length === 0 ? (
         <p className="text-center text-neutral-400 py-16 text-sm">No posts yet. Add some from the calendar.</p>
       ) : (
         <div className="grid grid-cols-3 gap-1">
-          {sorted.map((p) => (
+          {posts.map((p) => (
             <button key={p.id} onClick={() => setOpen(p)} className="relative aspect-square overflow-hidden group bg-neutral-100">
-              <Media post={p} controls={false} />
+              <Media post={p} thumbnail />
               {p.media_type === 'video' && (
                 <Play size={20} className="absolute top-2 right-2 text-white fill-white drop-shadow" />
               )}

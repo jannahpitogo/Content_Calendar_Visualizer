@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Trash2, Upload, X } from 'lucide-react'
-import { createPost, deletePost, updatePost, validateFile } from '../lib/posts'
+import { ACCEPTED_TYPES, createPost, deletePost, updatePost, validateFile } from '../lib/posts'
 import type { Post } from '../lib/types'
 
 interface Props {
@@ -152,7 +152,7 @@ export default function PostFormModal({ date, post, onClose, onSaved }: Props) {
               {previewUrl && <span className="text-xs text-neutral-500 pb-2">Click to replace</span>}
               <input
                 type="file"
-                accept="image/*,video/*"
+                accept={ACCEPTED_TYPES}
                 className="hidden"
                 onChange={(e) => pickFile(e.target.files?.[0])}
               />

@@ -8,11 +8,11 @@ export function useSession() {
 
   useEffect(() => {
     if (!isConfigured) return
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session)
+    // Fires once with the stored session on subscribe, then on every change
+    const { data } = supabase.auth.onAuthStateChange((_event, s) => {
+      setSession(s)
       setLoading(false)
     })
-    const { data } = supabase.auth.onAuthStateChange((_event, s) => setSession(s))
     return () => data.subscription.unsubscribe()
   }, [])
 

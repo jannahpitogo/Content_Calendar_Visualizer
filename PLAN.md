@@ -25,6 +25,8 @@ A content-planning dashboard with a calendar (Month / Week / Day / List views). 
 - `date-fns` for date formatting, `lucide-react` for icons
 
 ## Supabase Setup (one-time, free account)
+> This is the original v1 plan, before sign-in. Do not run the SQL below: it gives everyone full access. Follow the README and `supabase/` instead.
+
 1. Create a free project at supabase.com.
 2. Run `supabase/schema.sql` in the SQL Editor:
    ```sql
