@@ -9,7 +9,7 @@ export default function Avatar({ profile, size = 32 }: { profile: Profile; size?
     >
       <div className="w-full h-full rounded-full bg-white p-[2px]">
         {profile.avatar ? (
-          <img src={profile.avatar} alt="" className="w-full h-full rounded-full object-cover" />
+          <img src={profile.avatar} alt="" referrerPolicy="no-referrer" className="w-full h-full rounded-full object-cover" />
         ) : (
           <div
             className="w-full h-full rounded-full bg-neutral-200 flex items-center justify-center font-semibold text-neutral-600"

@@ -12,7 +12,12 @@ import { format } from 'date-fns'
 import { Video } from 'lucide-react'
 import type { Post } from '../lib/types'
 
+/** What the calendar was showing, so it can be restored after switching tabs. */
+export type CalendarPosition = { view: string; date: Date }
+
 interface Props {
+  initialPosition: CalendarPosition | null
+  onPositionChange: (position: CalendarPosition) => void
   posts: Post[]
   selectedId: string | null
   onDateClick: (date: string) => void
@@ -27,14 +32,14 @@ function EventContent({ info }: { info: EventDisplayInfo }) {
         (post.media_type === 'video' ? (
           <Video size={14} className="shrink-0" />
         ) : (
-          <img src={post.media_url} alt="" className="fc-event-thumb" />
+          <img src={post.thumb_url ?? post.media_url} alt="" loading="lazy" className="fc-event-thumb" />
         ))}
       <span className="truncate text-xs font-medium">{post.title}</span>
     </div>
   )
 }
 
-export default function CalendarView({ posts, selectedId, onDateClick, onPostClick }: Props) {
+export default function CalendarView({ initialPosition, onPositionChange, posts, selectedId, onDateClick, onPostClick }: Props) {
   const events = useMemo(
     () =>
       posts.map((p) => ({
@@ -52,7 +57,11 @@ export default function CalendarView({ posts, selectedId, onDateClick, onPostCli
     <div className="bg-white rounded-xl border border-neutral-200 p-4 h-full">
       <FullCalendar
         plugins={[classicThemePlugin, dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin]}
-        initialView="dayGridMonth"
+        initialView={initialPosition?.view ?? 'dayGridMonth'}
+        initialDate={initialPosition?.date}
+        datesSet={(info) => {
+          onPositionChange({ view: info.view.type, date: info.view.currentStart })
+        }}
         headerToolbar={{
           start: 'prev,next today',
           center: 'title',
