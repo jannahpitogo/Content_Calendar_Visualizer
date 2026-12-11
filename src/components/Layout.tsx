@@ -1,26 +1,33 @@
 import type { ReactNode } from 'react'
 import type { User } from '@supabase/supabase-js'
-import { CalendarDays, LogOut, Palette, UserSquare } from 'lucide-react'
+import { CalendarDays, LogOut, Palette, Sparkles, UserSquare } from 'lucide-react'
 import { signOut } from '../hooks/useSession'
 
-export type View = 'calendar' | 'profile' | 'brand'
+export type View = 'calendar' | 'profile' | 'agent' | 'brand'
 
 interface Props {
   view: View
   onViewChange: (v: View) => void
   user: User
+  /** Agent ideas waiting for a decision */
+  pending: number
   children: ReactNode
 }
 
-export default function Layout({ view, onViewChange, user, children }: Props) {
-  const tab = (v: View, label: string, Icon: typeof CalendarDays) => (
+export default function Layout({ view, onViewChange, user, pending, children }: Props) {
+  const tab = (v: View, label: string, Icon: typeof CalendarDays, badge = 0) => (
     <button
       onClick={() => onViewChange(v)}
-      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+      className={`relative flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
         view === v ? 'bg-white shadow-sm text-neutral-900' : 'text-neutral-500 hover:text-neutral-800'
       }`}
     >
       <Icon size={16} /> <span className="hidden sm:inline">{label}</span>
+      {badge > 0 && (
+        <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-pink-600 text-white text-[10px] leading-4 text-center">
+          {badge > 99 ? '99+' : badge}
+        </span>
+      )}
     </button>
   )
   const photo = user.user_metadata?.avatar_url ?? user.user_metadata?.picture
@@ -35,6 +42,7 @@ export default function Layout({ view, onViewChange, user, children }: Props) {
             <nav className="flex gap-1 bg-neutral-100 p-1 rounded-lg">
               {tab('calendar', 'Calendar', CalendarDays)}
               {tab('profile', 'Profile', UserSquare)}
+              {tab('agent', 'Agent', Sparkles, pending)}
               {tab('brand', 'Brand', Palette)}
             </nav>
             <div className="flex items-center gap-2 pl-3 border-l border-neutral-200">
