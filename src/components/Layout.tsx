@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
 import type { User } from '@supabase/supabase-js'
-import { CalendarDays, LogOut, UserSquare } from 'lucide-react'
+import { CalendarDays, LogOut, Palette, UserSquare } from 'lucide-react'
 import { signOut } from '../hooks/useSession'
 
-export type View = 'calendar' | 'profile'
+export type View = 'calendar' | 'profile' | 'brand'
 
 interface Props {
   view: View
@@ -35,6 +35,7 @@ export default function Layout({ view, onViewChange, user, children }: Props) {
             <nav className="flex gap-1 bg-neutral-100 p-1 rounded-lg">
               {tab('calendar', 'Calendar', CalendarDays)}
               {tab('profile', 'Profile', UserSquare)}
+              {tab('brand', 'Brand', Palette)}
             </nav>
             <div className="flex items-center gap-2 pl-3 border-l border-neutral-200">
               {photo ? (

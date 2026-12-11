@@ -18,6 +18,9 @@ const EXTENSIONS: Record<string, string> = {
   'video/x-m4v': 'm4v',
 }
 
+/** The file extension the app stores a type under, or undefined if the type isn't allowed. */
+export const extensionFor = (type: string) => (Object.hasOwn(EXTENSIONS, type) ? EXTENSIONS[type] : undefined)
+
 export const ACCEPTED_TYPES = Object.keys(EXTENSIONS).join(',')
 
 export function validateFile(file: File): string | null {
@@ -31,7 +34,7 @@ export function validateFile(file: File): string | null {
 // File names are random and never reused, so browsers can cache them for a year
 const CACHE_SECONDS = '31536000'
 
-async function store(path: string, body: Blob, contentType: string) {
+export async function store(path: string, body: Blob, contentType: string) {
   const bucket = supabase.storage.from(MEDIA_BUCKET)
   const { error } = await bucket.upload(path, body, { contentType, cacheControl: CACHE_SECONDS })
   if (error) throw error
@@ -64,7 +67,7 @@ async function uploadFile(file: File) {
   return { media_url, media_path, media_type, thumb_url, thumb_path }
 }
 
-async function removeFiles(...paths: (string | null)[]) {
+export async function removeFiles(...paths: (string | null)[]) {
   const wanted = paths.filter((p): p is string => Boolean(p))
   if (!wanted.length) return
   // The post is already saved or deleted by now, so report leftover files without failing

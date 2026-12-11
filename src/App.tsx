@@ -16,6 +16,7 @@ import type { Post } from './lib/types'
 
 // The calendar library is large, so it's downloaded only after sign-in
 const CalendarView = lazy(() => import('./components/CalendarView'))
+const BrandKitView = lazy(() => import('./components/BrandKitView'))
 
 type FormState = { date: string; post: Post | null } | null
 
@@ -100,8 +101,12 @@ function Workspace({ user }: { user: User }) {
             <PreviewPanel post={selected} profile={profile} onEdit={(p) => setForm({ date: p.post_date, post: p })} />
           </div>
         </div>
-      ) : (
+      ) : view === 'profile' ? (
         <ProfileView posts={posts} profile={profile} onProfileChange={setProfile} />
+      ) : (
+        <Suspense fallback={<p className="text-sm text-neutral-500">Loading brand kit…</p>}>
+          <BrandKitView />
+        </Suspense>
       )}
 
       {form && (
