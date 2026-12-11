@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 're
 import { Check, ImagePlus, Trash2 } from 'lucide-react'
 import { emptyBrandKit, FONTS, getBrandKit, saveBrandKit } from '../lib/brand'
 import { errorMessage } from '../lib/errors'
+import { loadFonts } from '../lib/fonts'
 import type { BrandColors, BrandKit } from '../lib/types'
 import { parseHashtags } from '../templates/fields.mjs'
 
@@ -102,6 +103,13 @@ export default function BrandKitView() {
   useEffect(() => {
     if (logoPreview) return () => URL.revokeObjectURL(logoPreview)
   }, [logoPreview])
+
+  // Load the chosen fonts so the preview shows them, as the designs will
+  const headingFont = draft?.heading_font
+  const bodyFont = draft?.body_font
+  useEffect(() => {
+    if (headingFont && bodyFont) loadFonts(headingFont, bodyFont).catch(() => {})
+  }, [headingFont, bodyFont])
 
   const dirty = Boolean(logo) || removeLogo || JSON.stringify(draft) !== JSON.stringify(saved)
 
@@ -265,11 +273,11 @@ export default function BrandKitView() {
           </Section>
 
           <Section title="Posting defaults">
-            <Field label="Default hashtags" hint="Added to every caption. Separate with spaces.">
+            <Field label="Default hashtags" hint="The agent adds these to every caption it writes. Separate with spaces.">
               <input value={draft.default_hashtags} onChange={(e) => set('default_hashtags', e.target.value)} className={input} placeholder="#yourbrand #smallbusiness" />
             </Field>
             <div className="grid sm:grid-cols-2 gap-4">
-              <Field label="Usual posting time" hint="Shown as a reminder on the calendar">
+              <Field label="Usual posting time" hint="Filled in when you start a new plan">
                 <input type="time" value={draft.default_post_time} onChange={(e) => set('default_post_time', e.target.value)} className={input} />
               </Field>
               <Field label="Time zone">
@@ -281,7 +289,7 @@ export default function BrandKitView() {
           </Section>
         </div>
 
-        {/* A rough preview of the colors and fonts. The real templates come in the next step. */}
+        {/* A rough preview of the colors and fonts; the Agent tab shows the real designs */}
         <aside className="lg:sticky lg:top-20 space-y-2">
           <p className="text-sm font-medium text-neutral-600">Preview</p>
           <div
@@ -302,7 +310,6 @@ export default function BrandKitView() {
               Learn more
             </span>
           </div>
-          <p className="text-xs text-neutral-500">Fonts show here if they're installed on this device. The real templates will load them.</p>
         </aside>
       </div>
     </form>

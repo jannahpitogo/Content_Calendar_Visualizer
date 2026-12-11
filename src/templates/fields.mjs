@@ -2,7 +2,6 @@
 import SPEC from './spec.json' with { type: 'json' }
 
 export { SPEC }
-export const TEMPLATE_IDS = Object.keys(SPEC)
 
 /** Color treatments for a design, chosen in the review screen */
 export const STYLES = ['light', 'bold', 'dark']
@@ -63,7 +62,7 @@ export function slideCount(templateId, fields) {
 /** Instagram's limit for the whole caption, hashtags included */
 export const MAX_CAPTION = 2200
 /** Instagram's limit on hashtags per post */
-export const MAX_HASHTAGS = 30
+const MAX_HASHTAGS = 30
 
 /** ["#a", "b", "c d"] → ["#a", "#b", "#cd"]: no repeats, at most 30 */
 export const cleanHashtags = (tags) =>

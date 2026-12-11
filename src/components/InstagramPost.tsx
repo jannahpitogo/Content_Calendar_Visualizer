@@ -10,8 +10,8 @@ export default function InstagramPost({ post, profile }: { post: Post; profile: 
   const slides = post.slide_urls ?? []
   const [index, setIndex] = useState(0)
   const shown = Math.min(index, Math.max(0, slides.length - 1))
-  // Agent designs are 4:5 portrait, like most Instagram feed posts; uploads keep the square crop
-  const portrait = Boolean(post.template_id && post.media_url)
+  // Agent designs are 4:5 portrait, like most Instagram feed posts; uploads (even on an agent post) keep the square crop
+  const portrait = slides.length > 0
   return (
     <article className="bg-white border border-neutral-200 rounded-lg overflow-hidden w-full max-w-[470px] mx-auto">
       <header className="flex items-center gap-3 px-3 py-2.5">

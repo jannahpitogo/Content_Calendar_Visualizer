@@ -39,6 +39,7 @@ export function useCampaign(id: string) {
     refresh()
     // Any change reloads the whole plan: it's small, and this can't miss or misorder an update
     let timer: ReturnType<typeof setTimeout> | undefined
+    let connected = false
     const soon = () => {
       clearTimeout(timer)
       timer = setTimeout(refresh, 300)
@@ -49,8 +50,9 @@ export function useCampaign(id: string) {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'posts', filter: `campaign_id=eq.${id}` }, soon)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'agent_runs', filter: `campaign_id=eq.${id}` }, soon)
       .subscribe((status) => {
-        // After a dropped connection, catch up on anything missed
-        if (status === 'SUBSCRIBED') soon()
+        // After a dropped connection, catch up on anything missed (the first connect follows the load above)
+        if (status === 'SUBSCRIBED' && connected) soon()
+        if (status === 'SUBSCRIBED') connected = true
       })
     return () => {
       clearTimeout(timer)

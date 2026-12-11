@@ -384,7 +384,11 @@ async function markFailed(uid, id, message) {
   out({ ok: true, campaign: campaign.id, status: 'error' })
 }
 
+const COMMANDS = ['pending', 'save-report', 'save-plan', 'save-revision', 'save-draft', 'fail']
 const [command, a, b] = process.argv.slice(2)
+if (!COMMANDS.includes(command)) {
+  fail('Commands: pending | save-report <campaign> <file> | save-plan <campaign> <file> | save-revision <post> <file> | save-draft <post> <file> | fail <campaign> <message>')
+}
 const uid = await userId()
 switch (command) {
   case 'pending':
@@ -405,6 +409,4 @@ switch (command) {
   case 'fail':
     await markFailed(uid, a, b)
     break
-  default:
-    fail('Commands: pending | save-report <campaign> <file> | save-plan <campaign> <file> | save-revision <post> <file> | save-draft <post> <file> | fail <campaign> <message>')
 }

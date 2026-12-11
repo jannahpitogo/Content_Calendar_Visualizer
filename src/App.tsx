@@ -8,7 +8,6 @@ import PostFormModal from './components/PostFormModal'
 import PreviewPanel from './components/PreviewPanel'
 import NewPasswordScreen from './components/NewPasswordScreen'
 import ProfileView from './components/ProfileView'
-import { usePendingIdeas } from './hooks/usePendingIdeas'
 import { usePosts } from './hooks/usePosts'
 import { useSession } from './hooks/useSession'
 import { AGENT_ONLY } from './lib/agent'
@@ -49,9 +48,9 @@ function Workspace({ user }: { user: User }) {
   const [calendarPosition, setCalendarPosition] = useState<CalendarPosition | null>(null)
   const { posts: allPosts, loading, error, apply } = usePosts(user.id)
   const [profile, setProfile] = useProfile(user)
-  const pending = usePendingIdeas(user.id)
   // Agent ideas live in the Agent tab until they become real posts
   const posts = useMemo(() => allPosts.filter((p) => !AGENT_ONLY.includes(p.status)), [allPosts])
+  const pending = useMemo(() => allPosts.filter((p) => p.status === 'concept').length, [allPosts])
 
   const selected = posts.find((p) => p.id === selectedId) ?? null
 

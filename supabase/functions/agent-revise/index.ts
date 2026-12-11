@@ -65,6 +65,7 @@ Deno.serve(async (req) => {
               .eq('post_id', post.id)
               .eq('user_id', user.id)
               .eq('stage', 'concept')
+              .eq('author', 'user')
               .order('created_at'),
             admin
               .from('posts')

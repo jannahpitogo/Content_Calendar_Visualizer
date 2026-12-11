@@ -132,7 +132,7 @@ export default function ConceptCard({ post, run, awaitingRewrite, onChanged }: P
             <button
               onClick={() => act(() => setConceptStatus(post.id, 'concept'))}
               disabled={busy}
-              className="ml-auto flex items-center gap-1 text-sm text-neutral-500 hover:text-neutral-900"
+              className="ml-auto flex items-center gap-1 text-sm text-neutral-500 hover:text-neutral-900 disabled:opacity-50"
             >
               <RotateCcw size={14} /> Undo
             </button>
