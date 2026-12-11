@@ -9,7 +9,7 @@ export function AuthCard({ subtitle, children }: { subtitle: string; children: R
           <div className="flex justify-center">
             <Logo size={56} />
           </div>
-          <h1 className="text-2xl font-semibold bg-gradient-to-r from-amber-500 via-pink-600 to-purple-600 bg-clip-text text-transparent">
+          <h1 className="text-2xl font-semibold bg-gradient-to-r from-brand-500 to-neutral-900 bg-clip-text text-transparent">
             {APP_NAME}
           </h1>
           <p className="text-sm text-neutral-500">{subtitle}</p>

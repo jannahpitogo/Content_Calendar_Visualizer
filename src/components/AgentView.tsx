@@ -14,9 +14,9 @@ import NewCampaignModal from './NewCampaignModal'
 const STATUS: Record<CampaignStatus, { label: string; className: string }> = {
   researching: { label: 'Researching', className: 'bg-sky-100 text-sky-700' },
   planning: { label: 'Planning', className: 'bg-sky-100 text-sky-700' },
-  concepts_ready: { label: 'Ideas ready', className: 'bg-violet-100 text-violet-700' },
+  concepts_ready: { label: 'Ideas ready', className: 'bg-brand-100 text-brand-700' },
   creating: { label: 'Creating', className: 'bg-sky-100 text-sky-700' },
-  review: { label: 'Review posts', className: 'bg-violet-100 text-violet-700' },
+  review: { label: 'Review posts', className: 'bg-brand-100 text-brand-700' },
   done: { label: 'Done', className: 'bg-emerald-100 text-emerald-700' },
   error: { label: 'Needs attention', className: 'bg-red-100 text-red-700' },
 }
@@ -78,7 +78,7 @@ function CopyCommand() {
 /** Claude Code mode: the plan or some feedback is waiting for the next /plan-posts */
 function WaitingForClaudeCode({ what }: { what: string }) {
   return (
-    <div className="rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm text-violet-900 flex flex-wrap items-center gap-3">
+    <div className="rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-900 flex flex-wrap items-center gap-3">
       <Terminal size={16} className="shrink-0" />
       <span className="flex-1">
         {what} Open Claude Code in this project and run the command. This page updates by itself.
@@ -355,7 +355,7 @@ export default function AgentView({ onOpenBrand }: { onOpenBrand: () => void }) 
         ) : (
           campaigns && (
             <div className="bg-white rounded-xl border border-neutral-200 py-16 px-6 text-center text-neutral-500 space-y-2">
-              <Sparkles size={32} className="mx-auto text-violet-500" />
+              <Sparkles size={32} className="mx-auto text-brand-500" />
               <p className="font-medium text-neutral-800">Let the agent plan your posts</p>
               <p className="text-sm">Pick dates, and it researches trends and suggests one idea per date for you to approve.</p>
             </div>

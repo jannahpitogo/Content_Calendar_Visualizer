@@ -1,18 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#f59e0b"/><stop offset=".5" stop-color="#db2777"/><stop offset="1" stop-color="#9333ea"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="16" fill="url(#g)"/>
-  <rect x="12" y="16" width="40" height="36" rx="7" fill="#fff"/>
-  <path d="M12 23a7 7 0 0 1 7-7h26a7 7 0 0 1 7 7v3H12z" fill="#fff" fill-opacity=".55"/>
-  <rect x="21" y="10" width="4" height="11" rx="2" fill="#fff"/>
-  <rect x="39" y="10" width="4" height="11" rx="2" fill="#fff"/>
-  <g fill="#d4d4d8">
-    <rect x="18" y="31" width="7" height="7" rx="2"/><rect x="28.5" y="31" width="7" height="7" rx="2"/>
-    <rect x="39" y="31" width="7" height="7" rx="2"/><rect x="18" y="41" width="7" height="7" rx="2"/>
-    <rect x="39" y="41" width="7" height="7" rx="2"/>
+  <rect width="64" height="64" rx="16" fill="#121310"/>
+  <g transform="translate(32 32)">
+    <g fill="#5e9bd9">
+      <ellipse cx="0" cy="-14" rx="9" ry="12"/>
+      <ellipse cx="0" cy="-14" rx="9" ry="12" transform="rotate(90)"/>
+      <ellipse cx="0" cy="-14" rx="9" ry="12" transform="rotate(180)"/>
+      <ellipse cx="0" cy="-14" rx="9" ry="12" transform="rotate(270)"/>
+    </g>
+    <g fill="#a9c8ea">
+      <ellipse cx="0" cy="-13" rx="6" ry="9" transform="rotate(45)"/>
+      <ellipse cx="0" cy="-13" rx="6" ry="9" transform="rotate(135)"/>
+      <ellipse cx="0" cy="-13" rx="6" ry="9" transform="rotate(225)"/>
+      <ellipse cx="0" cy="-13" rx="6" ry="9" transform="rotate(315)"/>
+    </g>
+    <circle r="5.5" fill="#3f7fc2"/>
+    <circle r="2.2" fill="#e8eef6"/>
   </g>
-  <rect x="28.5" y="41" width="7" height="7" rx="2" fill="url(#g)"/>
 </svg>

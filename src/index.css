@@ -1,5 +1,30 @@
 @import "tailwindcss";
 
+/* Theme: Chinese Black #121310, Carolina Blue #5E9BD9, Bright Gray #E8EEF6 */
+@theme {
+  --color-neutral-50: #f4f7fb;
+  --color-neutral-100: #e8eef6;
+  --color-neutral-200: #d8e0ec;
+  --color-neutral-300: #c2cddd;
+  --color-neutral-400: #8e9aad;
+  --color-neutral-500: #657185;
+  --color-neutral-600: #4a5567;
+  --color-neutral-700: #333b48;
+  --color-neutral-800: #1e2229;
+  --color-neutral-900: #121310;
+
+  --color-brand-50: #eef4fb;
+  --color-brand-100: #e8eef6;
+  --color-brand-200: #cfe0f3;
+  --color-brand-300: #a9c8ea;
+  --color-brand-400: #7fb0e1;
+  --color-brand-500: #5e9bd9;
+  --color-brand-600: #3f7fc2;
+  --color-brand-700: #2f639b;
+  --color-brand-800: #274f7a;
+  --color-brand-900: #1f3a58;
+}
+
 html, body, #root { height: 100%; }
 body { @apply bg-neutral-50 text-neutral-900 antialiased; }
 

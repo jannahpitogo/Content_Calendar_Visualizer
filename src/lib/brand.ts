@@ -4,11 +4,11 @@ import { supabase } from './supabase'
 import type { BrandColors, BrandKit } from './types'
 
 export const DEFAULT_COLORS: BrandColors = {
-  primary: '#7c3aed',
-  secondary: '#db2777',
-  accent: '#f59e0b',
+  primary: '#5e9bd9',
+  secondary: '#121310',
+  accent: '#e8eef6',
   background: '#ffffff',
-  text: '#171717',
+  text: '#121310',
 }
 
 /** Fonts the templates can use. They are loaded when the templates are built. */

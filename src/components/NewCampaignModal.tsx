@@ -141,7 +141,7 @@ export default function NewCampaignModal({ onClose, onStarted, onOpenBrand }: Pr
                     onClick={() => toggle(day)}
                     className={`h-9 rounded-md text-sm transition-colors ${
                       picked
-                        ? 'bg-violet-600 text-white font-semibold'
+                        ? 'bg-brand-600 text-white font-semibold'
                         : past
                           ? 'text-neutral-300'
                           : isSameMonth(day, month)
