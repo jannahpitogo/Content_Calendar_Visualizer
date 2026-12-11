@@ -14,10 +14,12 @@
 //   save-report   <campaign> <file>  {"summary": "...", "sources": [{"url","title"}]}
 //   save-plan     <campaign> <file>  {"concepts": [{"date","title","hook","angle","template","reason"}]}
 //   save-revision <post> <file>      {"title","hook","angle","template","reason"}
+//   save-draft    <post> <file>      {"caption","hashtags":[...],"alt_text","template_fields":{...}}
 //   fail          <campaign> <message>
 
 import { existsSync, readFileSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
+import { blocking, cleanFields, SPEC } from '../src/templates/fields.mjs'
 
 for (const file of ['.env', '.env.agent.local']) if (existsSync(file)) process.loadEnvFile(file)
 
@@ -36,14 +38,8 @@ if (!url || !key || !email) {
 
 const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
 
-// Keep in sync with supabase/functions/_shared/templates.ts
-const TEMPLATES = {
-  quote: 'A single bold quote, statement or hot take',
-  tips: 'A numbered list of 3–5 tips, steps or facts',
-  announcement: 'News, a launch, an event or an offer, with a call to action',
-  carousel: 'A multi-slide carousel that teaches something or tells a story (people swipe)',
-  before_after: 'A comparison: before/after, myth vs fact, or do vs don’t',
-}
+// Template ids and descriptions come from src/templates/spec.json, which the app uses too
+const TEMPLATES = Object.fromEntries(Object.entries(SPEC).map(([id, s]) => [id, s.description]))
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const now = () => new Date().toISOString()
 const out = (value) => console.log(JSON.stringify(value, null, 2))
@@ -162,14 +158,74 @@ async function pending(uid) {
     }
   }
 
+  // Approved ideas waiting for a caption and design text
+  const approved = await check(
+    db
+      .from('posts')
+      .select('id, title, post_date, concept, template_id, campaign_id')
+      .eq('user_id', uid)
+      .eq('status', 'concept_approved')
+      .order('post_date'),
+  )
+  const briefs = new Map()
+  const campaignInfo = async (id) => {
+    if (!briefs.has(id)) {
+      const c = await check(db.from('campaigns').select('brief, trend_report').eq('id', id).eq('user_id', uid).single())
+      briefs.set(id, { campaign_brief: c.brief, trend_report: c.trend_report?.summary ?? null })
+    }
+    return briefs.get(id)
+  }
+  const creates = []
+  for (const post of approved) {
+    creates.push({ post_id: post.id, post_date: post.post_date, idea: { title: post.title, ...post.concept }, template: post.template_id, ...(await campaignInfo(post.campaign_id)) })
+  }
+
+  // Drafts whose latest design feedback is from the user
+  const drafts = await check(
+    db
+      .from('posts')
+      .select('id, title, post_date, concept, template_id, caption, hashtags, alt_text, template_fields, campaign_id')
+      .eq('user_id', uid)
+      .eq('status', 'draft')
+      .not('campaign_id', 'is', null),
+  )
+  const designRevisions = []
+  if (drafts.length) {
+    const feedback = await check(
+      db
+        .from('post_feedback')
+        .select('post_id, author, message, snapshot, created_at')
+        .eq('user_id', uid)
+        .eq('stage', 'design')
+        .in('post_id', drafts.map((d) => d.id))
+        .order('created_at'),
+    )
+    for (const d of drafts) {
+      const history = feedback.filter((f) => f.post_id === d.id)
+      if (history.at(-1)?.author !== 'user') continue
+      designRevisions.push({
+        post_id: d.id,
+        post_date: d.post_date,
+        idea: { title: d.title, ...d.concept },
+        template: d.template_id,
+        current: { caption: d.caption, hashtags: d.hashtags, alt_text: d.alt_text, template_fields: d.template_fields },
+        feedback_history: history.filter((h) => h.author === 'user').map((h) => ({ version: h.snapshot, feedback: h.message })),
+        ...(await campaignInfo(d.campaign_id)),
+      })
+    }
+  }
+
   out({
     today: today(kit?.time_zone ?? 'UTC'),
     brand_kit: kit,
     brand_kit_ready: Boolean(kit?.niche?.trim()),
     templates: TEMPLATES,
+    template_fields: Object.fromEntries(Object.entries(SPEC).map(([id, s]) => [id, s.fields])),
     rejected_ideas: rejected.map((p) => ({ title: p.title, hook: p.concept?.hook ?? null })),
     campaigns,
     revisions,
+    creates,
+    design_revisions: designRevisions,
   })
 }
 
@@ -237,6 +293,61 @@ async function saveRevision(uid, postId, file) {
   out({ ok: true, post: post.id })
 }
 
+async function saveDraft(uid, postId, file) {
+  if (!UUID.test(postId ?? '')) fail('Give a post id.')
+  const post = await check(
+    db.from('posts').select('id, status, template_id, campaign_id').eq('id', postId).eq('user_id', uid).maybeSingle(),
+  )
+  if (!post) fail('No such post for this user.')
+  if (!['concept_approved', 'draft'].includes(post.status)) fail(`This post is "${post.status}", so it was left as is.`)
+  const input = readJson(file)
+  const { fields, problems } = cleanFields(post.template_id, input.template_fields)
+  const stop = blocking(problems)
+  if (!fields || stop.length) fail(`Fix the template fields: ${stop.join('; ')}`)
+  const caption = clip(input.caption, 2000)
+  if (!caption) fail('The caption is missing.')
+  const hashtags = [
+    ...new Set(
+      (Array.isArray(input.hashtags) ? input.hashtags : [])
+        .map((h) => (typeof h === 'string' ? h.replace(/^#+/, '').replace(/\s+/g, '').trim() : ''))
+        .filter(Boolean),
+    ),
+  ]
+    .slice(0, 30)
+    .map((h) => `#${h}`)
+  const altText = clip(input.alt_text, 1000) || null
+  const description = [caption, hashtags.join(' ')].filter(Boolean).join('\n\n')
+
+  if (post.status === 'draft') {
+    await check(
+      db.from('post_feedback').insert({
+        post_id: post.id,
+        user_id: uid,
+        stage: 'design',
+        author: 'agent',
+        message: 'Revised',
+        snapshot: { caption, hashtags, alt_text: altText, template_fields: fields },
+      }),
+    )
+  }
+  await check(
+    db
+      .from('posts')
+      .update({ status: 'draft', caption, hashtags, alt_text: altText, template_fields: fields, description })
+      .eq('id', post.id)
+      .eq('user_id', uid)
+      .eq('status', post.status),
+  )
+  // Once no approved idea is left without a draft, the plan moves to reviewing posts
+  const left = await check(
+    db.from('posts').select('id').eq('campaign_id', post.campaign_id).eq('user_id', uid).eq('status', 'concept_approved'),
+  )
+  if (!left.length) {
+    await check(db.from('campaigns').update({ status: 'review', updated_at: now() }).eq('id', post.campaign_id).eq('user_id', uid).in('status', ['concepts_ready', 'creating']))
+  }
+  out({ ok: true, post: post.id, status: 'draft', notes: problems })
+}
+
 async function markFailed(uid, id, message) {
   const campaign = await ownCampaign(uid, id)
   const text = clip(message, 500) || 'The agent couldn’t finish this plan.'
@@ -259,9 +370,12 @@ switch (command) {
   case 'save-revision':
     await saveRevision(uid, a, b)
     break
+  case 'save-draft':
+    await saveDraft(uid, a, b)
+    break
   case 'fail':
     await markFailed(uid, a, b)
     break
   default:
-    fail('Commands: pending | save-report <campaign> <file> | save-plan <campaign> <file> | save-revision <post> <file> | fail <campaign> <message>')
+    fail('Commands: pending | save-report <campaign> <file> | save-plan <campaign> <file> | save-revision <post> <file> | save-draft <post> <file> | fail <campaign> <message>')
 }

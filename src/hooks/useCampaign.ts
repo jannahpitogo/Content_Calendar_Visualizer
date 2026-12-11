@@ -23,7 +23,7 @@ export function useCampaign(id: string) {
     if (request !== latest.current) return // a newer refresh replaced this one
     const ids = (p.data ?? []).map((post) => post.id)
     const f = ids.length
-      ? await supabase.from('post_feedback').select('post_id, author, message, created_at').in('post_id', ids).order('created_at')
+      ? await supabase.from('post_feedback').select('post_id, stage, author, message, created_at').in('post_id', ids).order('created_at')
       : { data: [], error: null }
     if (request !== latest.current) return
     const failed = c.error ?? p.error ?? r.error ?? f.error

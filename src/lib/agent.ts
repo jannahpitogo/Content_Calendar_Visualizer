@@ -1,6 +1,9 @@
 import { FunctionsHttpError } from '@supabase/supabase-js'
+import { blocking, cleanFields, type TemplateFields } from '../templates/fields.mjs'
+import { makeThumbnail } from './thumbnail'
+import { removeFiles, store } from './posts'
 import { supabase } from './supabase'
-import type { Campaign, Post } from './types'
+import type { BrandKit, Campaign, Post } from './types'
 
 export interface AgentRun {
   id: string
@@ -96,6 +99,7 @@ export async function reviseConcept(post: Post, feedback: string) {
 
 export interface Feedback {
   post_id: string
+  stage: 'concept' | 'design'
   author: 'user' | 'agent'
   message: string
   created_at: string
@@ -111,4 +115,127 @@ export async function setConceptStatus(postId: string, status: 'concept' | 'conc
     .select('id')
   if (error) throw error
   if (!data.length) throw new Error('This idea changed in another tab. Reload to see it.')
+}
+
+/** True when the newest feedback on a post at this stage is the user's, so a rewrite is still owed */
+export function awaitingRewrite(feedback: Feedback[], postId: string, stage: Feedback['stage'] = 'concept') {
+  const mine = feedback.filter((f) => f.post_id === postId && f.stage === stage)
+  return mine.at(-1)?.author === 'user'
+}
+
+/* ---------- Step 2 of the review: designs and captions ---------- */
+
+export interface DraftEdits {
+  caption: string
+  hashtags: string[]
+  alt_text: string
+  template_fields: TemplateFields
+}
+
+/** The caption as it will appear on Instagram: text, a blank line, then the hashtags */
+export const fullCaption = (caption: string, hashtags: string[]) =>
+  [caption.trim(), hashtags.join(' ')].filter(Boolean).join('\n\n')
+
+/** "#a, b #c" → ["#a", "#b", "#c"], at most 30 (Instagram's limit) */
+export const parseHashtags = (s: string) =>
+  [...new Set(s.split(/[\s,]+/).map((h) => h.replace(/^#+/, '').trim()).filter(Boolean))].slice(0, 30).map((h) => `#${h}`)
+
+/** Saves your edits to a draft. Only drafts can be edited; approve renders the final images. */
+export async function saveDraft(post: Post, edits: DraftEdits) {
+  const { fields, problems } = cleanFields(post.template_id ?? '', edits.template_fields)
+  const stop = blocking(problems)
+  if (!fields || stop.length) throw new Error(`Fix these first: ${stop.join('; ')}`)
+  const { data, error } = await supabase
+    .from('posts')
+    .update({
+      caption: edits.caption.trim(),
+      hashtags: edits.hashtags,
+      alt_text: edits.alt_text.trim() || null,
+      template_fields: fields,
+      description: fullCaption(edits.caption, edits.hashtags) || null,
+    })
+    .eq('id', post.id)
+    .eq('status', 'draft')
+    .select()
+    .maybeSingle()
+  if (error) throw error
+  if (!data) throw new Error('This post changed in another tab. Reload to see it.')
+  return data as Post
+}
+
+/**
+ * Approves a draft: draws the final images, uploads them, and marks the post ready to post.
+ * Old images are removed only after the post points at the new ones.
+ */
+export async function approveDesign(post: Post, kit: BrandKit) {
+  const fields = post.template_fields as TemplateFields | null
+  if (!post.template_id || !fields) throw new Error('This post has no design yet.')
+  const { data: auth } = await supabase.auth.getSession()
+  const userId = auth.session?.user.id
+  if (!userId) throw new Error('You are signed out. Sign in again.')
+
+  // Loaded on demand: the renderer and fonts aren't needed until you approve
+  const { renderDesign } = await import('./render')
+  const images = await renderDesign(post.template_id, fields, kit)
+  const base = `${userId}/posts/${crypto.randomUUID()}`
+  const paths: string[] = []
+  const urls: string[] = []
+  let thumbPath: string | null = null
+  let thumbUrl: string | null = null
+  try {
+    for (const [i, image] of images.entries()) {
+      const path = `${base}-${i + 1}.jpg`
+      urls.push(await store(path, image, 'image/jpeg'))
+      paths.push(path)
+    }
+    const thumb = await makeThumbnail(new File([images[0]], 'cover.jpg', { type: 'image/jpeg' }))
+    if (thumb) {
+      thumbUrl = await store(`${base}_thumb.jpg`, thumb, 'image/jpeg')
+      thumbPath = `${base}_thumb.jpg`
+    }
+    const { data, error } = await supabase
+      .from('posts')
+      .update({
+        status: 'ready',
+        media_url: urls[0],
+        media_path: paths[0],
+        media_type: 'image',
+        thumb_url: thumbUrl,
+        thumb_path: thumbPath,
+        slide_urls: urls,
+        slide_paths: paths,
+      })
+      .eq('id', post.id)
+      .eq('status', 'draft')
+      .select()
+      .maybeSingle()
+    if (error) throw error
+    if (!data) throw new Error('This post changed in another tab. Reload to see it.')
+    const old = new Set([post.media_path, post.thumb_path, ...(post.slide_paths ?? [])])
+    for (const p of [...paths, thumbPath]) old.delete(p)
+    await removeFiles(...old)
+    return data as Post
+  } catch (e) {
+    await removeFiles(...paths, thumbPath)
+    throw e
+  }
+}
+
+/** Takes an approved post back to draft so it can be edited again. Its images stay until it's re-approved. */
+export async function reopenDraft(post: Post) {
+  const { data, error } = await supabase.from('posts').update({ status: 'draft' }).eq('id', post.id).eq('status', 'ready').select('id')
+  if (error) throw error
+  if (!data.length) throw new Error('This post changed in another tab. Reload to see it.')
+}
+
+/** Asks the agent to redo a draft's text. In Claude Code mode it waits for the next /plan-posts. */
+export async function designFeedback(post: Post, message: string) {
+  if (AGENT_MODE === 'api') throw new Error('Design feedback needs Claude Code mode for now: run /plan-posts after sending it.')
+  const { error } = await supabase.from('post_feedback').insert({
+    post_id: post.id,
+    stage: 'design',
+    message,
+    snapshot: { caption: post.caption, hashtags: post.hashtags, alt_text: post.alt_text, template_fields: post.template_fields },
+  })
+  if (error) throw error
 }

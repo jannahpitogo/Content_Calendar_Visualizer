@@ -158,7 +158,7 @@ export default function ProfileView({ posts, profile, onProfileChange }: Props) 
         >
           <button onClick={() => setOpen(null)} className="absolute top-4 right-4 text-white"><X size={28} /></button>
           <div className="w-full max-w-[470px] max-h-[90vh] overflow-y-auto">
-            <InstagramPost post={open} profile={profile} />
+            <InstagramPost key={open.id} post={open} profile={profile} />
           </div>
         </div>
       )}

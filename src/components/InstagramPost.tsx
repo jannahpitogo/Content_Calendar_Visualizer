@@ -1,11 +1,17 @@
+import { useState } from 'react'
 import { format, parseISO } from 'date-fns'
-import { Bookmark, Heart, MessageCircle, MoreHorizontal, Send } from 'lucide-react'
+import { Bookmark, ChevronLeft, ChevronRight, Heart, MessageCircle, MoreHorizontal, Send } from 'lucide-react'
 import type { Profile } from '../lib/profile'
 import type { Post } from '../lib/types'
 import Avatar from './Avatar'
 import Media from './Media'
 
 export default function InstagramPost({ post, profile }: { post: Post; profile: Profile }) {
+  const slides = post.slide_urls ?? []
+  const [index, setIndex] = useState(0)
+  const shown = Math.min(index, Math.max(0, slides.length - 1))
+  // Agent designs are 4:5 portrait, like most Instagram feed posts; uploads keep the square crop
+  const portrait = Boolean(post.template_id && post.media_url)
   return (
     <article className="bg-white border border-neutral-200 rounded-lg overflow-hidden w-full max-w-[470px] mx-auto">
       <header className="flex items-center gap-3 px-3 py-2.5">
@@ -14,8 +20,29 @@ export default function InstagramPost({ post, profile }: { post: Post; profile: 
         <MoreHorizontal size={20} />
       </header>
 
-      <div className="aspect-square w-full">
-        <Media post={post} />
+      <div className={`relative w-full ${portrait ? 'aspect-[4/5]' : 'aspect-square'}`}>
+        {slides.length > 1 ? (
+          <>
+            <img src={slides[shown]} alt={post.alt_text ?? post.title} className="w-full h-full object-cover" />
+            {shown > 0 && (
+              <button onClick={() => setIndex(shown - 1)} className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-1 shadow" aria-label="Previous slide">
+                <ChevronLeft size={16} />
+              </button>
+            )}
+            {shown < slides.length - 1 && (
+              <button onClick={() => setIndex(shown + 1)} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-1 shadow" aria-label="Next slide">
+                <ChevronRight size={16} />
+              </button>
+            )}
+            <div className="absolute bottom-2 inset-x-0 flex justify-center gap-1">
+              {slides.map((_, i) => (
+                <span key={i} className={`w-1.5 h-1.5 rounded-full ${i === shown ? 'bg-white' : 'bg-white/50'}`} />
+              ))}
+            </div>
+          </>
+        ) : (
+          <Media post={post} />
+        )}
       </div>
 
       <div className="px-3 pt-2.5 pb-3 space-y-1.5">

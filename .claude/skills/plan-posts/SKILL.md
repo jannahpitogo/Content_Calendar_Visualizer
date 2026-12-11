@@ -1,6 +1,6 @@
 ---
 name: plan-posts
-description: Act as the Content Calendar's AI content agent using this Claude Code session (free Claude Code mode). Researches trends, writes post ideas for waiting plans, and rewrites ideas the user gave feedback on. Use when the user runs /plan-posts or asks to run the content agent.
+description: Act as the Content Calendar's AI content agent using this Claude Code session (free Claude Code mode). Researches trends, writes post ideas for waiting plans, writes captions and design text for approved ideas, and rewrites anything the user gave feedback on. Use when the user runs /plan-posts or asks to run the content agent.
 allowed-tools: Bash(node scripts/agent-db.mjs:*) WebSearch Write Read
 ---
 
@@ -13,7 +13,8 @@ writes it. Run every command from the project root. Write the JSON files it need
 ## 1. See what's waiting
 
 Run `node scripts/agent-db.mjs pending`. It prints the brand kit, the templates, recently rejected ideas,
-`campaigns` waiting for research or planning, and `revisions` (ideas with new user feedback).
+`campaigns` waiting for research or planning, `revisions` (ideas with new user feedback), `creates` (approved
+ideas that need a caption and design text) and `design_revisions` (drafts with new user feedback).
 
 - If it prints an error about missing settings, stop and tell the user to follow "AI agent with Claude Code"
   in README.md. Never ask them to paste the key into the chat.
@@ -66,7 +67,31 @@ doesn't duplicate the other ideas. Same fields as a plan idea, without `date`.
 Write it to `.agent-work/revision-<post id>.json` and run
 `node scripts/agent-db.mjs save-revision <post id> .agent-work/revision-<post id>.json`.
 
-## 4. Finish
+## 4. For each approved idea (`creates`)
 
-Tell the user in a few lines what you did (plans researched and planned, ideas rewritten) and that the
-ideas are in the app's Agent tab, which updates by itself.
+Turn the idea into a finished post for its `template`. Write:
+- `template_fields`: the text that goes on the image, following `template_fields[<template>]` from `pending`
+  exactly: every field that isn't optional, list and slide counts within min and max, and each text under its
+  character limit. Keep it short and punchy: it's read on a phone in a second or two.
+- `caption`: the Instagram caption, in the brand's voice and rules (check `dos` and `donts`). Open with the
+  hook, expand on what the image says, include the campaign's `brief` where it fits (for example an offer and
+  its end date), and end as the brand's rules say. No hashtags in the caption itself.
+- `hashtags`: the brand's `default_hashtags` plus 3–8 specific, relevant ones. At most 30 in total.
+- `alt_text`: one or two sentences describing the image for people using screen readers, including its text.
+
+Write `{"caption": "...", "hashtags": [...], "alt_text": "...", "template_fields": {...}}` to
+`.agent-work/draft-<post id>.json` and run
+`node scripts/agent-db.mjs save-draft <post id> .agent-work/draft-<post id>.json`.
+If it lists problems with the fields, fix the file and run it again. Notes about cut text mean a field was
+too long: shorten it in the file and save again so nothing is lost.
+
+## 5. For each design revision (`design_revisions`)
+
+Each has the current caption, hashtags, alt text and template fields, and the user's feedback history (the
+latest matters most). Write a new version that follows the feedback, keeps what they liked, and uses the
+same template. Save it exactly as in step 4 (`save-draft`).
+
+## 6. Finish
+
+Tell the user in a few lines what you did (plans researched and planned, ideas rewritten, posts drafted or
+revised) and that everything is in the app's Agent tab, which updates by itself.

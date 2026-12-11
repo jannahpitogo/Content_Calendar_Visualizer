@@ -36,6 +36,8 @@ export interface Post {
   permalink: string | null
   published_at: string | null
   publish_error: string | null
+  slide_urls: string[] // carousels: every image in order, cover first
+  slide_paths: string[]
 }
 
 export interface PostInput {

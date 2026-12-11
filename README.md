@@ -15,7 +15,7 @@ Built with React, TypeScript, Vite, Tailwind CSS, FullCalendar and Supabase. See
 ### 1. Database
 In the Supabase SQL Editor:
 
-- **New project:** run `supabase/schema.sql`, then `supabase/migrations/006_username_auth.sql`, `007_captcha_attempts.sql`, `008_agent.sql`, `009_agent_runs.sql` and `010_agent_service_role.sql`. Skip the other migrations.
+- **New project:** run `supabase/schema.sql`, then `supabase/migrations/006_username_auth.sql`, `007_captcha_attempts.sql`, `008_agent.sql`, `009_agent_runs.sql`, `010_agent_service_role.sql` and `011_post_slides.sql`. Skip the other migrations.
 - **Existing project:** run the files in `supabase/migrations/` that you haven't run yet, in order.
 
 | Migration | What it does |
@@ -29,6 +29,7 @@ In the Supabase SQL Editor:
 | `008_agent.sql` | AI content agent: brand kit, campaigns, post statuses, feedback, Instagram connection and run logs. Required by the Brand and Agent tabs. |
 | `009_agent_runs.sql` | Stops the same agent step from running twice at once |
 | `010_agent_service_role.sql` | Lets the agent functions read and write the agent tables |
+| `011_post_slides.sql` | Stores every image of a carousel post |
 
 If your project had posts before sign-in existed, run `002`, sign in once, then run the `update ... where user_id is null` statement at the bottom of that file with your email. Then continue with `003` onwards.
 

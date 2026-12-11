@@ -2,7 +2,11 @@ import { useCallback, useEffect, useState } from 'react'
 import { format, parseISO } from 'date-fns'
 import { AlertTriangle, Check, Copy, ExternalLink, Loader2, Plus, RefreshCw, Sparkles, Terminal, Trash2 } from 'lucide-react'
 import { useCampaign } from '../hooks/useCampaign'
-import { AGENT_COMMAND, AGENT_MODE, deleteCampaign, listCampaigns, retryCampaign, type AgentRun, type Feedback } from '../lib/agent'
+import { AGENT_COMMAND, AGENT_MODE, awaitingRewrite, deleteCampaign, listCampaigns, retryCampaign, type AgentRun } from '../lib/agent'
+import { getBrandKit } from '../lib/brand'
+import { loadFonts } from '../lib/fonts'
+import type { BrandKit } from '../lib/types'
+import DesignCard from './DesignCard'
 import { errorMessage } from '../lib/errors'
 import type { Campaign, CampaignStatus } from '../lib/types'
 import ConceptCard from './ConceptCard'
@@ -85,11 +89,6 @@ function WaitingForClaudeCode({ what }: { what: string }) {
   )
 }
 
-/** True when the newest feedback on an idea is the user's, so a rewrite is still owed */
-function awaitingRewrite(feedback: Feedback[], postId: string) {
-  const mine = feedback.filter((f) => f.post_id === postId)
-  return mine.at(-1)?.author === 'user'
-}
 
 function CampaignDetail({ id, onDeleted, onUpdate }: { id: string; onDeleted: () => void; onUpdate: (c: Campaign) => void }) {
   const { campaign, posts, runs, feedback, error } = useCampaign(id)
@@ -97,6 +96,21 @@ function CampaignDetail({ id, onDeleted, onUpdate }: { id: string; onDeleted: ()
   useEffect(() => {
     if (campaign) onUpdate(campaign)
   }, [campaign, onUpdate])
+
+  // The brand kit and its fonts, for the design previews
+  const [kit, setKit] = useState<BrandKit | null>(null)
+  useEffect(() => {
+    let active = true
+    getBrandKit()
+      .then(async (k) => {
+        if (k) await loadFonts(k.heading_font, k.body_font)
+        if (active) setKit(k)
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [])
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
 
@@ -107,6 +121,8 @@ function CampaignDetail({ id, onDeleted, onUpdate }: { id: string; onDeleted: ()
   const latestRevision = (postId: string) => runs.find((r) => r.post_id === postId && r.kind === 'revise') ?? null
   const ideas = posts.filter((p) => ['concept', 'concept_approved', 'rejected'].includes(p.status))
   const approved = ideas.filter((p) => p.status === 'concept_approved').length
+  const drafts = posts.filter((p) => !['concept', 'concept_approved', 'rejected'].includes(p.status) && p.template_id)
+  const readyCount = drafts.filter((p) => p.status !== 'draft').length
   const waiting = ideas.filter((p) => p.status === 'concept').length
   const spent = runs.reduce((sum, r) => sum + (r.input_tokens * INPUT_PER_M + r.output_tokens * OUTPUT_PER_M) / 1e6, 0)
   const report = campaign.trend_report as { summary?: string; sources?: { url: string; title: string }[] } | null
@@ -228,10 +244,42 @@ function CampaignDetail({ id, onDeleted, onUpdate }: { id: string; onDeleted: ()
               />
             ))}
           </div>
-          {waiting === 0 && approved > 0 && (
-            <p className="rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm text-violet-900">
-              All ideas are decided. Turning approved ideas into designed posts with captions comes in the next build step.
+        </>
+      )}
+
+      {approved > 0 && AGENT_MODE === 'claude-code' && (
+        <WaitingForClaudeCode
+          what={`${approved} approved ${approved === 1 ? 'idea is' : 'ideas are'} waiting for a caption and design.${waiting ? ' You can decide the rest first, or go ahead now.' : ''}`}
+        />
+      )}
+      {approved > 0 && AGENT_MODE === 'api' && (
+        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          Creating designs automatically isn't built for API mode yet. Switch to Claude Code mode to continue.
+        </p>
+      )}
+
+      {drafts.length > 0 && (
+        <>
+          <div className="flex flex-wrap items-baseline justify-between gap-2 pt-2">
+            <h3 className="font-semibold">Posts</h3>
+            <p className="text-sm text-neutral-500">
+              {readyCount} of {drafts.length} approved
             </p>
+          </div>
+          {kit ? (
+            <div className="space-y-4">
+              {drafts.map((p) => (
+                <DesignCard
+                  // A new version from the agent replaces the card, along with any unsaved edits
+                  key={`${p.id}:${p.status}:${JSON.stringify([p.caption, p.hashtags, p.alt_text, p.template_fields])}`}
+                  post={p}
+                  kit={kit}
+                  awaitingRewrite={AGENT_MODE === 'claude-code' && awaitingRewrite(feedback, p.id, 'design')}
+                />
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-neutral-500">Loading designs…</p>
           )}
         </>
       )}
