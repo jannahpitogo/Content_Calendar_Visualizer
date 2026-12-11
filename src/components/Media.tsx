@@ -23,7 +23,7 @@ export default function Media({ post, thumbnail = false }: { post: Post; thumbna
   return (
     <img
       src={(thumbnail && post.thumb_url) || post.media_url}
-      alt={post.title}
+      alt={post.alt_text ?? post.title}
       loading="lazy"
       className="w-full h-full object-cover"
     />

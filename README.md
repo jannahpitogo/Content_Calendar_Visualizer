@@ -15,7 +15,7 @@ Built with React, TypeScript, Vite, Tailwind CSS, FullCalendar and Supabase. See
 ### 1. Database
 In the Supabase SQL Editor:
 
-- **New project:** run `supabase/schema.sql`, then `supabase/migrations/006_username_auth.sql` and `007_captcha_attempts.sql`. Skip the other migrations.
+- **New project:** run `supabase/schema.sql`, then `supabase/migrations/006_username_auth.sql`, `007_captcha_attempts.sql`, `008_agent.sql`, `009_agent_runs.sql`, `010_agent_service_role.sql` and `011_post_slides.sql`. Skip the other migrations.
 - **Existing project:** run the files in `supabase/migrations/` that you haven't run yet, in order.
 
 | Migration | What it does |
@@ -26,6 +26,10 @@ In the Supabase SQL Editor:
 | `005_m4v_uploads.sql` | Allows `.m4v` videos |
 | `006_username_auth.sql` | Usernames and login rate limiting |
 | `007_captcha_attempts.sql` | Failed human checks no longer count as login attempts. Redeploy the `login` function after it. |
+| `008_agent.sql` | AI content agent: brand kit, campaigns, post statuses, feedback, Instagram connection and run logs. Required by the Brand and Agent tabs. |
+| `009_agent_runs.sql` | Stops the same agent step from running twice at once |
+| `010_agent_service_role.sql` | Lets the agent functions read and write the agent tables |
+| `011_post_slides.sql` | Stores every image of a carousel post |
 
 If your project had posts before sign-in existed, run `002`, sign in once, then run the `update ... where user_id is null` statement at the bottom of that file with your email. Then continue with `003` onwards.
 
@@ -54,7 +58,35 @@ If your project had posts before sign-in existed, run `002`, sign in once, then 
 
 Serve the live site over HTTPS only.
 
-### 4. Run
+### 4. AI agent with Claude Code (free with a Claude subscription)
+This is the default. The app saves the plan, and you run `/plan-posts` in Claude Code, which does the research and writes the ideas with your Claude subscription. No API credit is needed.
+
+1. In the Supabase dashboard, open **Project Settings → API Keys** and copy the **secret** key (`sb_secret_…`), or the legacy `service_role` key.
+2. Create `.env.agent.local` in the project root (git ignores it) with your own editor, not in a chat:
+   ```sh
+   SUPABASE_SERVICE_ROLE_KEY=<the secret key>
+   AGENT_USER_EMAIL=<the email you sign in to the app with>
+   ```
+   The secret key can read and change everything in your project, so keep this file private. The script only touches the data of `AGENT_USER_EMAIL`.
+3. In the app, fill in the **Brand** tab, then **Agent → New plan**.
+4. Open Claude Code in this folder and run `/plan-posts`. Run it again after you give input on ideas.
+
+### 5. AI agent with the Claude API (automatic, needs API credit)
+Set `VITE_AGENT_MODE=api` in `.env`, then:
+
+1. Get an Anthropic API key from the [Claude Console](https://platform.claude.com) and store it as a function secret:
+   ```sh
+   npx supabase secrets set ANTHROPIC_API_KEY=<your key> --project-ref <your-project-ref>
+   ```
+2. Deploy the agent functions (they require a signed-in user):
+   ```sh
+   npx supabase functions deploy agent-research agent-plan agent-revise --project-ref <your-project-ref>
+   ```
+3. In the app, fill in the **Brand** tab (at least your niche), then open **Agent → New plan**.
+
+Each plan runs Claude Opus 5.5 with web search; the Agent tab shows a rough cost per plan. On Supabase's free plan a function can work for about 150 seconds, which is why a plan is limited to 14 dates.
+
+### 6. Run
 ```sh
 cp .env.example .env   # then fill in the two values from Project Settings → API
 npm install

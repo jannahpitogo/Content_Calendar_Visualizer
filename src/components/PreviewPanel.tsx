@@ -26,7 +26,7 @@ export default function PreviewPanel({ post, profile, onEdit }: Props) {
       {post ? (
         <div className="min-h-0 overflow-y-auto">
           <p className="text-sm font-medium mb-3 text-neutral-700">{post.title}</p>
-          <InstagramPost post={post} profile={profile} />
+          <InstagramPost key={post.id} post={post} profile={profile} />
         </div>
       ) : (
         <div className="flex-1 flex flex-col items-center justify-center text-center text-neutral-400 gap-2 py-12">

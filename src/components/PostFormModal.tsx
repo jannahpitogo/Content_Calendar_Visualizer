@@ -1,9 +1,10 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Trash2, Upload, X } from 'lucide-react'
 import { useEscape } from '../hooks/useEscape'
 import { errorMessage } from '../lib/errors'
 import { ACCEPTED_TYPES, createPost, deletePost, PostGoneError, updatePost, validateFile } from '../lib/posts'
 import type { Post } from '../lib/types'
+import { MAX_CAPTION } from '../templates/fields.mjs'
 
 interface Props {
   date: string // YYYY-MM-DD for new posts
@@ -18,19 +19,13 @@ export default function PostFormModal({ date, post, onClose, onSaved, onGone }: 
   const [description, setDescription] = useState(post?.description ?? '')
   const [postDate, setPostDate] = useState(post?.post_date ?? date)
   const [file, setFile] = useState<File | null>(null)
-  const [localUrl, setLocalUrl] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
+  const localUrl = useMemo(() => (file ? URL.createObjectURL(file) : null), [file])
   useEffect(() => {
-    if (!file) {
-      setLocalUrl(null)
-      return
-    }
-    const url = URL.createObjectURL(file)
-    setLocalUrl(url)
-    return () => URL.revokeObjectURL(url)
-  }, [file])
+    if (localUrl) return () => URL.revokeObjectURL(localUrl)
+  }, [localUrl])
 
   const dirty =
     file !== null ||
@@ -136,9 +131,15 @@ export default function PostFormModal({ date, post, onClose, onSaved, onGone }: 
             />
           </label>
           <label className="block">
-            <span className="text-sm font-medium">Description / caption</span>
+            <span className="flex justify-between text-sm font-medium">
+              Description / caption
+              <span className="text-xs font-normal text-neutral-400">
+                {description.length}/{MAX_CAPTION}
+              </span>
+            </span>
             <textarea
               rows={4}
+              maxLength={MAX_CAPTION}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Write a caption…"

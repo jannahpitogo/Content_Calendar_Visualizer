@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import type { CalendarPosition } from './components/CalendarView'
 import ErrorBoundary from './components/ErrorBoundary'
@@ -10,12 +10,15 @@ import NewPasswordScreen from './components/NewPasswordScreen'
 import ProfileView from './components/ProfileView'
 import { usePosts } from './hooks/usePosts'
 import { useSession } from './hooks/useSession'
+import { AGENT_ONLY } from './lib/agent'
 import { useProfile } from './lib/profile'
 import { isConfigured } from './lib/supabase'
 import type { Post } from './lib/types'
 
 // The calendar library is large, so it's downloaded only after sign-in
 const CalendarView = lazy(() => import('./components/CalendarView'))
+const BrandKitView = lazy(() => import('./components/BrandKitView'))
+const AgentView = lazy(() => import('./components/AgentView'))
 
 type FormState = { date: string; post: Post | null } | null
 
@@ -43,8 +46,11 @@ function Workspace({ user }: { user: User }) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [form, setForm] = useState<FormState>(null)
   const [calendarPosition, setCalendarPosition] = useState<CalendarPosition | null>(null)
-  const { posts, loading, error, apply } = usePosts()
+  const { posts: allPosts, loading, error, apply } = usePosts(user.id)
   const [profile, setProfile] = useProfile(user)
+  // Agent ideas live in the Agent tab until they become real posts
+  const posts = useMemo(() => allPosts.filter((p) => !AGENT_ONLY.includes(p.status)), [allPosts])
+  const pending = useMemo(() => allPosts.filter((p) => p.status === 'concept').length, [allPosts])
 
   const selected = posts.find((p) => p.id === selectedId) ?? null
 
@@ -63,7 +69,7 @@ function Workspace({ user }: { user: User }) {
   }
 
   return (
-    <Layout view={view} onViewChange={setView} user={user}>
+    <Layout view={view} onViewChange={setView} user={user} pending={pending}>
       {error && (
         <div className="mb-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
           Couldn't load posts: {error}
@@ -100,8 +106,16 @@ function Workspace({ user }: { user: User }) {
             <PreviewPanel post={selected} profile={profile} onEdit={(p) => setForm({ date: p.post_date, post: p })} />
           </div>
         </div>
-      ) : (
+      ) : view === 'profile' ? (
         <ProfileView posts={posts} profile={profile} onProfileChange={setProfile} />
+      ) : view === 'agent' ? (
+        <Suspense fallback={<p className="text-sm text-neutral-500">Loading agent…</p>}>
+          <AgentView onOpenBrand={() => setView('brand')} />
+        </Suspense>
+      ) : (
+        <Suspense fallback={<p className="text-sm text-neutral-500">Loading brand kit…</p>}>
+          <BrandKitView />
+        </Suspense>
       )}
 
       {form && (

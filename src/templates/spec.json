@@ -1,0 +1,49 @@
+{
+  "quote": {
+    "name": "Quote",
+    "description": "A single bold quote, statement or hot take",
+    "fields": {
+      "quote": { "type": "text", "label": "Quote", "max": 160 },
+      "attribution": { "type": "text", "label": "Attribution (optional)", "max": 60, "optional": true }
+    }
+  },
+  "tips": {
+    "name": "Tips list",
+    "description": "A numbered list of 3–5 tips, steps or facts",
+    "fields": {
+      "title": { "type": "text", "label": "Title", "max": 70 },
+      "tips": { "type": "list", "label": "Tips", "min": 3, "max": 5, "itemMax": 90 }
+    }
+  },
+  "announcement": {
+    "name": "Announcement",
+    "description": "News, a launch, an event or an offer, with a call to action",
+    "fields": {
+      "eyebrow": { "type": "text", "label": "Small label above (e.g. LIMITED OFFER)", "max": 30 },
+      "headline": { "type": "text", "label": "Headline", "max": 60 },
+      "details": { "type": "text", "label": "Details", "max": 140 },
+      "cta": { "type": "text", "label": "Call to action", "max": 30 }
+    }
+  },
+  "carousel": {
+    "name": "Carousel",
+    "description": "A multi-slide carousel that teaches something or tells a story (people swipe)",
+    "fields": {
+      "cover_title": { "type": "text", "label": "Cover title", "max": 60 },
+      "cover_subtitle": { "type": "text", "label": "Cover subtitle", "max": 90 },
+      "slides": { "type": "slides", "label": "Slides", "min": 3, "max": 6, "headingMax": 50, "bodyMax": 160 },
+      "cta": { "type": "text", "label": "Last slide: call to action", "max": 90 }
+    }
+  },
+  "before_after": {
+    "name": "Before / after",
+    "description": "A comparison: before/after, myth vs fact, or do vs don’t",
+    "fields": {
+      "title": { "type": "text", "label": "Title", "max": 60 },
+      "left_label": { "type": "text", "label": "Left label (e.g. Before)", "max": 20 },
+      "left_points": { "type": "list", "label": "Left points", "min": 2, "max": 4, "itemMax": 60 },
+      "right_label": { "type": "text", "label": "Right label (e.g. After)", "max": 20 },
+      "right_points": { "type": "list", "label": "Right points", "min": 2, "max": 4, "itemMax": 60 }
+    }
+  }
+}

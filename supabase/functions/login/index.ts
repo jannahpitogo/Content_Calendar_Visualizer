@@ -1,25 +1,13 @@
 // Signs in with a username. The email behind a username is looked up here and never sent to the browser.
 // Deploy: supabase functions deploy login --no-verify-jwt
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { cors, reply } from '../_shared/http.ts'
 
 const url = Deno.env.get('SUPABASE_URL')!
 const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!
 const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 const options = { auth: { persistSession: false, autoRefreshToken: false } }
 const admin = createClient(url, serviceKey, options)
-
-const cors = {
-  'Access-Control-Allow-Origin': '*', // no cookies are used, so this grants no extra access
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-api-version',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-}
-
-function reply(status: number, body: unknown) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
-  })
-}
 
 // The same answer for an unknown username and a wrong password
 const rejected = () => reply(401, { error: 'invalid_credentials' })
