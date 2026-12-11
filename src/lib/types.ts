@@ -81,6 +81,8 @@ export interface Campaign {
   dates: string[]
   brief: string
   post_time: string | null
+  image_urls: string[] // uploaded for this plan: backgrounds or inspiration
+  image_paths: string[]
   status: CampaignStatus
   trend_report: Record<string, unknown> | null
   error: string | null

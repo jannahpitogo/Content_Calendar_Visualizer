@@ -3,6 +3,9 @@ import SPEC from './spec.json' with { type: 'json' }
 
 export { SPEC }
 
+/** Most background images one design can use */
+export const MAX_BACKGROUNDS = 8
+
 /** Color treatments for a design, chosen in the review screen */
 export const STYLES = ['light', 'bold', 'dark']
 
@@ -46,6 +49,11 @@ export function cleanFields(templateId, raw) {
     }
   }
   fields._style = STYLES.includes(input._style) ? input._style : 'light'
+  // Background images (the plan's uploads): one per image of the design, repeated if there are fewer
+  const backgrounds = (Array.isArray(input._backgrounds) ? input._backgrounds : [])
+    .filter((u) => typeof u === 'string' && u.length <= 1000 && /^https:\/\//i.test(u))
+    .slice(0, MAX_BACKGROUNDS)
+  if (backgrounds.length) fields._backgrounds = backgrounds
   return { fields, problems }
 }
 

@@ -15,9 +15,10 @@
 //   save-plan     <campaign> <file>  {"concepts": [{"date","title","hook","angle","template","reason"}]}
 //   save-revision <post> <file>      {"title","hook","angle","template","reason"}
 //   save-draft    <post> <file>      {"caption","hashtags":[...],"alt_text","template_fields":{...}}
+//   images        <campaign>         downloads the plan's uploaded images to .agent-work/ and lists them
 //   fail          <campaign> <message>
 
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
 import { blocking, cleanFields, cleanHashtags, fullCaption, MAX_CAPTION, SPEC } from '../src/templates/fields.mjs'
 
@@ -128,7 +129,7 @@ async function pending(uid) {
   const campaigns = await check(
     db
       .from('campaigns')
-      .select('id, dates, brief, post_time, status, trend_report, error, created_at')
+      .select('id, dates, brief, post_time, image_urls, status, trend_report, error, created_at')
       .eq('user_id', uid)
       .in('status', ['researching', 'planning', 'error'])
       .order('created_at'),
@@ -142,8 +143,8 @@ async function pending(uid) {
   const briefs = new Map()
   const campaignInfo = async (id) => {
     if (!briefs.has(id)) {
-      const c = await check(db.from('campaigns').select('brief, trend_report').eq('id', id).eq('user_id', uid).single())
-      briefs.set(id, { campaign_brief: c.brief, trend_report: c.trend_report?.summary ?? null })
+      const c = await check(db.from('campaigns').select('brief, trend_report, image_urls').eq('id', id).eq('user_id', uid).single())
+      briefs.set(id, { campaign_id: id, campaign_brief: c.brief, trend_report: c.trend_report?.summary ?? null, uploaded_images: c.image_urls })
     }
     return briefs.get(id)
   }
@@ -336,6 +337,17 @@ async function saveDraft(uid, postId, file) {
   if (!['concept_approved', 'draft'].includes(post.status)) fail(`This post is "${post.status}", so it was left as is.`)
   const input = readJson(file)
   const { fields, problems } = cleanFields(post.template_id, input.template_fields)
+  // Backgrounds must be images uploaded to this post's plan
+  const notes = []
+  if (fields?._backgrounds) {
+    const own = post.campaign_id
+      ? (await check(db.from('campaigns').select('image_urls').eq('id', post.campaign_id).eq('user_id', uid).maybeSingle()))?.image_urls ?? []
+      : []
+    const allowed = fields._backgrounds.filter((u) => own.includes(u))
+    if (allowed.length < fields._backgrounds.length) notes.push('Some _backgrounds weren’t among the plan’s uploaded images, so they were dropped')
+    if (allowed.length) fields._backgrounds = allowed
+    else delete fields._backgrounds
+  }
   const stop = blocking(problems)
   if (!fields || stop.length) fail(`Fix the template fields: ${stop.join('; ')}`)
   const caption = clip(input.caption, MAX_CAPTION)
@@ -374,7 +386,23 @@ async function saveDraft(uid, postId, file) {
   if (!left.length) {
     await check(db.from('campaigns').update({ status: 'review', updated_at: now() }).eq('id', post.campaign_id).eq('user_id', uid).in('status', ['concepts_ready', 'creating']))
   }
-  out({ ok: true, post: post.id, status: 'draft', notes: problems })
+  out({ ok: true, post: post.id, status: 'draft', notes: [...problems, ...notes] })
+}
+
+async function downloadImages(uid, id) {
+  const campaign = await ownCampaign(uid, id)
+  if (!campaign.image_urls?.length) fail('This plan has no uploaded images.')
+  mkdirSync(`.agent-work/images-${campaign.id}`, { recursive: true })
+  const images = []
+  for (const [i, imageUrl] of campaign.image_urls.entries()) {
+    const res = await fetch(imageUrl)
+    if (!res.ok) fail(`Couldn't download image ${i + 1} (${res.status}).`)
+    const ext = (campaign.image_paths?.[i] ?? imageUrl).split('.').pop().replace(/[^a-z0-9]/gi, '') || 'jpg'
+    const file = `.agent-work/images-${campaign.id}/${i + 1}.${ext}`
+    writeFileSync(file, Buffer.from(await res.arrayBuffer()))
+    images.push({ file, url: imageUrl })
+  }
+  out({ ok: true, images })
 }
 
 async function markFailed(uid, id, message) {
@@ -384,15 +412,18 @@ async function markFailed(uid, id, message) {
   out({ ok: true, campaign: campaign.id, status: 'error' })
 }
 
-const COMMANDS = ['pending', 'save-report', 'save-plan', 'save-revision', 'save-draft', 'fail']
+const COMMANDS = ['pending', 'save-report', 'save-plan', 'save-revision', 'save-draft', 'images', 'fail']
 const [command, a, b] = process.argv.slice(2)
 if (!COMMANDS.includes(command)) {
-  fail('Commands: pending | save-report <campaign> <file> | save-plan <campaign> <file> | save-revision <post> <file> | save-draft <post> <file> | fail <campaign> <message>')
+  fail('Commands: pending | save-report <campaign> <file> | save-plan <campaign> <file> | save-revision <post> <file> | save-draft <post> <file> | images <campaign> | fail <campaign> <message>')
 }
 const uid = await userId()
 switch (command) {
   case 'pending':
     await pending(uid)
+    break
+  case 'images':
+    await downloadImages(uid, a)
     break
   case 'save-report':
     await saveReport(uid, a, b)
