@@ -30,3 +30,55 @@ body { @apply bg-neutral-50 text-neutral-900 antialiased; }
 
 /* FullCalendar tweaks */
 .fc-event-thumb { width: 18px; height: 18px; object-fit: cover; border-radius: 3px; flex-shrink: 0; }
+
+/* Buttons: smooth hover, instant press feedback, no tap delay or flash */
+button,
+[role="button"],
+a[href],
+input[type="file"]::file-selector-button,
+.fc-button {
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 150ms ease;
+}
+
+button:not(:disabled):hover,
+[role="button"]:hover,
+.fc-button:not(:disabled):hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px -4px rgb(18 19 16 / 0.25);
+}
+
+button:not(:disabled):active,
+[role="button"]:active,
+.fc-button:not(:disabled):active {
+  transform: translateY(0) scale(0.96);
+  box-shadow: none;
+  transition-duration: 60ms;
+}
+
+/* Tiny icon buttons and tab pills: lift only, no shadow, so they don't look heavy */
+nav button:not(:disabled):hover { box-shadow: none; transform: none; }
+nav button:not(:disabled):active { transform: scale(0.95); }
+
+button:disabled { cursor: not-allowed; }
+
+button:focus-visible,
+[role="button"]:focus-visible,
+a[href]:focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button, [role="button"], a[href], .fc-button { transition: none; }
+  button:hover, button:active, [role="button"]:hover, [role="button"]:active { transform: none; }
+}
