@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { CalendarDays, LogOut, Palette, Sparkles, UserSquare } from 'lucide-react'
 import { signOut } from '../hooks/useSession'
+import { APP_NAME, Logo } from './Logo'
 
 export type View = 'calendar' | 'profile' | 'agent' | 'brand'
 
@@ -24,7 +25,7 @@ export default function Layout({ view, onViewChange, user, pending, children }: 
     >
       <Icon size={16} /> <span className="hidden sm:inline">{label}</span>
       {badge > 0 && (
-        <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-pink-600 text-white text-[10px] leading-4 text-center">
+        <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-brand-600 text-white text-[10px] leading-4 text-center">
           {badge > 99 ? '99+' : badge}
         </span>
       )}
@@ -35,9 +36,12 @@ export default function Layout({ view, onViewChange, user, pending, children }: 
     <div className="min-h-full flex flex-col">
       <header className="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-neutral-200">
         <div className="flex items-center justify-between gap-3 px-4 sm:px-6 h-14">
-          <h1 className="font-semibold text-lg bg-gradient-to-r from-amber-500 via-pink-600 to-purple-600 bg-clip-text text-transparent">
-            Content Calendar
-          </h1>
+          <div className="flex items-center gap-2 min-w-0">
+            <Logo />
+            <h1 className="hidden sm:block font-semibold text-lg truncate bg-gradient-to-r from-brand-500 to-neutral-900 bg-clip-text text-transparent">
+              {APP_NAME}
+            </h1>
+          </div>
           <div className="flex items-center gap-3">
             <nav className="flex gap-1 bg-neutral-100 p-1 rounded-lg">
               {tab('calendar', 'Calendar', CalendarDays)}

@@ -66,7 +66,7 @@ export default function ConceptCard({ post, run, awaitingRewrite, onChanged }: P
     <article className={`relative bg-white rounded-xl border p-4 flex flex-col gap-3 ${tone}`}>
       <header className="flex items-center justify-between gap-2 text-xs">
         <span className="font-semibold text-neutral-700">{format(parseISO(post.post_date), 'EEE, MMM d')}</span>
-        <span className="rounded-full bg-violet-100 text-violet-700 px-2 py-0.5 font-medium">
+        <span className="rounded-full bg-brand-100 text-brand-700 px-2 py-0.5 font-medium">
           {SPEC[concept.template as TemplateId]?.name ?? concept.template}
         </span>
       </header>

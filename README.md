@@ -1,4 +1,4 @@
-# Content Calendar: Instagram Planner
+# Content Calendar Visualizer: Instagram Planner
 
 Plan Instagram posts on a calendar (Month / Week / Day / List), preview each post as an Instagram feed card, and see them all in an Instagram-style profile grid. It plans posts only; nothing is published to Instagram.
 

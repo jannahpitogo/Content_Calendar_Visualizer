@@ -4,7 +4,7 @@ export default function Avatar({ profile, size = 32 }: { profile: Profile; size?
   const initial = (profile.username || '?').charAt(0).toUpperCase()
   return (
     <div
-      className="rounded-full p-[2px] bg-gradient-to-tr from-amber-400 via-pink-500 to-purple-600 shrink-0"
+      className="rounded-full p-[2px] bg-gradient-to-tr from-brand-300 to-brand-700 shrink-0"
       style={{ width: size, height: size }}
     >
       <div className="w-full h-full rounded-full bg-white p-[2px]">

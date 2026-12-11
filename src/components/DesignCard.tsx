@@ -170,13 +170,13 @@ export default function DesignCard({ post, kit, awaitingRewrite, onChanged }: Pr
       <div className="min-w-0 space-y-3">
         <header className="flex flex-wrap items-center gap-2">
           <span className="font-semibold">{format(parseISO(post.post_date), 'EEE, MMM d')}</span>
-          <span className="text-xs rounded-full bg-violet-100 text-violet-700 px-2 py-0.5 font-medium">{spec?.name ?? templateId}</span>
+          <span className="text-xs rounded-full bg-brand-100 text-brand-700 px-2 py-0.5 font-medium">{spec?.name ?? templateId}</span>
           {post.status === 'ready' && <span className="text-xs rounded-full bg-emerald-100 text-emerald-700 px-2 py-0.5 font-medium">Ready to post</span>}
           <span className="text-sm text-neutral-500 truncate">{post.title}</span>
         </header>
 
         {awaitingRewrite && post.status === 'draft' && (
-          <p className="rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-sm text-violet-900">
+          <p className="rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-brand-900">
             Feedback saved. Run <code className="font-mono font-semibold">{AGENT_COMMAND}</code> in Claude Code to rewrite this post.
           </p>
         )}
