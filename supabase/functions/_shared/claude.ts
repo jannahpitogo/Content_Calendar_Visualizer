@@ -114,6 +114,12 @@ export function failureMessage(e: unknown) {
   if (e instanceof AgentError) return e.message
   if (e instanceof Anthropic.AuthenticationError) return 'The Anthropic API key is missing or wrong. Check the function secrets.'
   if (e instanceof Anthropic.RateLimitError) return 'Too many requests to Claude right now. Wait a minute and try again.'
+  if (e instanceof Anthropic.BadRequestError) {
+    // The API's own reason, e.g. a parameter it doesn't accept. It holds no secrets.
+    const body = e.error as { error?: { message?: unknown } } | undefined
+    const reason = typeof body?.error?.message === 'string' ? body.error.message : e.message
+    return `Claude rejected the request (400): ${reason.slice(0, 300)}`
+  }
   if (e instanceof Anthropic.APIError) return `Claude returned an error (${e.status ?? 'network'}). Try again.`
   return 'Something went wrong. Try again.'
 }

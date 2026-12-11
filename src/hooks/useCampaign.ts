@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { AgentRun } from '../lib/agent'
+import type { AgentRun, Feedback } from '../lib/agent'
 import { errorMessage } from '../lib/errors'
 import { supabase } from '../lib/supabase'
 import type { Campaign, Post } from '../lib/types'
@@ -9,6 +9,7 @@ export function useCampaign(id: string) {
   const [campaign, setCampaign] = useState<Campaign | null>(null)
   const [posts, setPosts] = useState<Post[]>([])
   const [runs, setRuns] = useState<AgentRun[]>([])
+  const [feedback, setFeedback] = useState<Feedback[]>([])
   const [error, setError] = useState<string | null>(null)
   const latest = useRef(0)
 
@@ -20,8 +21,14 @@ export function useCampaign(id: string) {
       supabase.from('agent_runs').select('*').eq('campaign_id', id).order('created_at', { ascending: false }).limit(50),
     ])
     if (request !== latest.current) return // a newer refresh replaced this one
-    const failed = c.error ?? p.error ?? r.error
+    const ids = (p.data ?? []).map((post) => post.id)
+    const f = ids.length
+      ? await supabase.from('post_feedback').select('post_id, author, message, created_at').in('post_id', ids).order('created_at')
+      : { data: [], error: null }
+    if (request !== latest.current) return
+    const failed = c.error ?? p.error ?? r.error ?? f.error
     if (failed) return setError(errorMessage(failed))
+    setFeedback(f.data as Feedback[])
     setError(null)
     setCampaign(c.data as Campaign | null)
     setPosts(p.data as Post[])
@@ -51,5 +58,5 @@ export function useCampaign(id: string) {
     }
   }, [id, refresh])
 
-  return { campaign, posts, runs, error, refresh }
+  return { campaign, posts, runs, feedback, error, refresh }
 }

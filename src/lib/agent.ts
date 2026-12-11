@@ -14,6 +14,15 @@ export interface AgentRun {
   created_at: string
 }
 
+/**
+ * Who does the agent's work. "claude-code" (default): you run /plan-posts in Claude Code, which uses your
+ * Claude subscription. "api": the Edge Functions call the Claude API automatically, which needs API credit.
+ */
+export const AGENT_MODE: 'claude-code' | 'api' = import.meta.env.VITE_AGENT_MODE === 'api' ? 'api' : 'claude-code'
+
+/** The command to run in Claude Code, in Claude Code mode */
+export const AGENT_COMMAND = '/plan-posts'
+
 /** Statuses that belong to the Agent tab, not the calendar */
 export const AGENT_ONLY: Post['status'][] = ['concept', 'concept_approved', 'rejected']
 
@@ -26,8 +35,12 @@ async function invoke(name: string, body: Record<string, unknown>) {
     if (reply?.message) throw new Error(reply.message)
     if (reply?.error === 'busy') throw new Error('The agent is already working on this.')
     if (reply?.error === 'wrong_status') throw new Error('This changed in another tab. Reload and try again.')
+    if (reply?.error === 'server_error') {
+      throw new Error(`The ${name} function hit an error. Check its logs in Supabase → Edge Functions.`)
+    }
+    throw new Error(`The ${name} function answered with an error (${error.context.status}).`)
   }
-  throw new Error('Couldn’t reach the agent. Check that the functions are deployed, then try again.')
+  throw new Error('Couldn’t reach the agent. Check your connection and that the functions are deployed, then try again.')
 }
 
 export async function listCampaigns(): Promise<Campaign[]> {
@@ -44,6 +57,8 @@ export async function startCampaign(dates: string[], brief: string, postTime: st
     .select()
     .single()
   if (error) throw error
+  // In Claude Code mode the plan waits until you run /plan-posts
+  if (AGENT_MODE === 'claude-code') return data as Campaign
   try {
     await invoke('agent-research', { campaign_id: data.id })
   } catch (e) {
@@ -67,7 +82,24 @@ export async function deleteCampaign(id: string) {
   if (error) throw error
 }
 
-export const reviseConcept = (postId: string, feedback: string) => invoke('agent-revise', { post_id: postId, feedback })
+/** Asks for a new version of an idea. In Claude Code mode the feedback waits for the next /plan-posts. */
+export async function reviseConcept(post: Post, feedback: string) {
+  if (AGENT_MODE === 'api') return invoke('agent-revise', { post_id: post.id, feedback })
+  const { error } = await supabase.from('post_feedback').insert({
+    post_id: post.id,
+    stage: 'concept',
+    message: feedback,
+    snapshot: { title: post.title, ...post.concept },
+  })
+  if (error) throw error
+}
+
+export interface Feedback {
+  post_id: string
+  author: 'user' | 'agent'
+  message: string
+  created_at: string
+}
 
 /** Approve, reject, or undo either, for an idea. Only ideas can be changed this way. */
 export async function setConceptStatus(postId: string, status: 'concept' | 'concept_approved' | 'rejected') {

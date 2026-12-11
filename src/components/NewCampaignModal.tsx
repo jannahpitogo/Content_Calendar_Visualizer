@@ -14,7 +14,7 @@ import {
 } from 'date-fns'
 import { ChevronLeft, ChevronRight, Sparkles, X } from 'lucide-react'
 import { useEscape } from '../hooks/useEscape'
-import { startCampaign } from '../lib/agent'
+import { AGENT_COMMAND, AGENT_MODE, startCampaign } from '../lib/agent'
 import { getBrandKit } from '../lib/brand'
 import { errorMessage } from '../lib/errors'
 import type { Campaign } from '../lib/types'
@@ -177,7 +177,10 @@ export default function NewCampaignModal({ onClose, onStarted, onOpenBrand }: Pr
           </label>
 
           <p className="text-xs text-neutral-500">
-            The agent researches trends, then suggests one idea per date. It takes a minute or two, and each plan uses your Anthropic credits.
+            The agent researches trends, then suggests one idea per date.{' '}
+            {AGENT_MODE === 'claude-code'
+              ? `After you start the plan, run ${AGENT_COMMAND} in Claude Code to do the work. It uses your Claude subscription.`
+              : 'It takes a minute or two, and each plan uses your Anthropic API credit.'}
           </p>
           {error && <p className="text-sm text-red-600">{error}</p>}
         </div>

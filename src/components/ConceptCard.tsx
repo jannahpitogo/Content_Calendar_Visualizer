@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { format, parseISO } from 'date-fns'
 import { Check, Loader2, MessageSquare, RotateCcw, X } from 'lucide-react'
-import { reviseConcept, setConceptStatus, type AgentRun } from '../lib/agent'
+import { AGENT_COMMAND, reviseConcept, setConceptStatus, type AgentRun } from '../lib/agent'
 import { errorMessage } from '../lib/errors'
 import type { Post } from '../lib/types'
 
@@ -24,15 +24,17 @@ interface Props {
   post: Post
   /** The latest revision run for this idea, if any */
   run: AgentRun | null
+  /** Claude Code mode: feedback was sent and the next /plan-posts will rewrite this idea */
+  awaitingRewrite: boolean
 }
 
-export default function ConceptCard({ post, run }: Props) {
+export default function ConceptCard({ post, run, awaitingRewrite }: Props) {
   const [giving, setGiving] = useState(false)
   const [feedback, setFeedback] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const concept = (post.concept ?? {}) as Concept
-  const revising = run?.status === 'running'
+  const revising = run?.status === 'running' || (awaitingRewrite && post.status === 'concept')
   const decided = post.status !== 'concept'
 
   async function act(work: () => Promise<void>) {
@@ -51,7 +53,7 @@ export default function ConceptCard({ post, run }: Props) {
 
   async function sendFeedback() {
     if (!feedback.trim()) return
-    if (await act(() => reviseConcept(post.id, feedback.trim()))) {
+    if (await act(() => reviseConcept(post, feedback.trim()))) {
       setGiving(false)
       setFeedback('')
     }
@@ -81,8 +83,16 @@ export default function ConceptCard({ post, run }: Props) {
       </div>
 
       {revising && (
-        <div className="absolute inset-0 rounded-xl bg-white/80 flex items-center justify-center gap-2 text-sm text-neutral-600">
-          <Loader2 size={16} className="animate-spin" /> Rewriting with your feedback…
+        <div className="absolute inset-0 rounded-xl bg-white/85 flex items-center justify-center gap-2 px-4 text-center text-sm text-neutral-600">
+          {awaitingRewrite ? (
+            <span>
+              Feedback saved. Run <code className="font-mono font-semibold text-neutral-900">{AGENT_COMMAND}</code> in Claude Code to rewrite this idea.
+            </span>
+          ) : (
+            <>
+              <Loader2 size={16} className="animate-spin" /> Rewriting with your feedback…
+            </>
+          )}
         </div>
       )}
       {run?.status === 'error' && !revising && post.status === 'concept' && (

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { format, parseISO } from 'date-fns'
-import { AlertTriangle, ExternalLink, Loader2, Plus, RefreshCw, Sparkles, Trash2 } from 'lucide-react'
+import { AlertTriangle, Check, Copy, ExternalLink, Loader2, Plus, RefreshCw, Sparkles, Terminal, Trash2 } from 'lucide-react'
 import { useCampaign } from '../hooks/useCampaign'
-import { deleteCampaign, listCampaigns, retryCampaign, type AgentRun } from '../lib/agent'
+import { AGENT_COMMAND, AGENT_MODE, deleteCampaign, listCampaigns, retryCampaign, type AgentRun, type Feedback } from '../lib/agent'
 import { errorMessage } from '../lib/errors'
 import type { Campaign, CampaignStatus } from '../lib/types'
 import ConceptCard from './ConceptCard'
@@ -52,8 +52,47 @@ function Working({ run }: { run: AgentRun }) {
   )
 }
 
+function CopyCommand() {
+  const [copied, setCopied] = useState(false)
+  return (
+    <button
+      onClick={() => {
+        navigator.clipboard
+          .writeText(AGENT_COMMAND)
+          .then(() => {
+            setCopied(true)
+            setTimeout(() => setCopied(false), 1500)
+          })
+          .catch(() => {})
+      }}
+      className="inline-flex items-center gap-1.5 rounded-md bg-neutral-900 text-white px-2.5 py-1 font-mono text-xs hover:bg-neutral-700"
+    >
+      {AGENT_COMMAND} {copied ? <Check size={12} /> : <Copy size={12} />}
+    </button>
+  )
+}
+
+/** Claude Code mode: the plan or some feedback is waiting for the next /plan-posts */
+function WaitingForClaudeCode({ what }: { what: string }) {
+  return (
+    <div className="rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm text-violet-900 flex flex-wrap items-center gap-3">
+      <Terminal size={16} className="shrink-0" />
+      <span className="flex-1">
+        {what} Open Claude Code in this project and run the command. This page updates by itself.
+      </span>
+      <CopyCommand />
+    </div>
+  )
+}
+
+/** True when the newest feedback on an idea is the user's, so a rewrite is still owed */
+function awaitingRewrite(feedback: Feedback[], postId: string) {
+  const mine = feedback.filter((f) => f.post_id === postId)
+  return mine.at(-1)?.author === 'user'
+}
+
 function CampaignDetail({ id, onDeleted, onUpdate }: { id: string; onDeleted: () => void; onUpdate: (c: Campaign) => void }) {
-  const { campaign, posts, runs, error } = useCampaign(id)
+  const { campaign, posts, runs, feedback, error } = useCampaign(id)
   // Keeps the status in the plan list up to date
   useEffect(() => {
     if (campaign) onUpdate(campaign)
@@ -117,7 +156,23 @@ function CampaignDetail({ id, onDeleted, onUpdate }: { id: string; onDeleted: ()
 
       {stepRun && <Working run={stepRun} />}
 
-      {campaign.status === 'error' && !stepRun && (
+      {AGENT_MODE === 'claude-code' && (campaign.status === 'researching' || campaign.status === 'planning') && (
+        <WaitingForClaudeCode
+          what={campaign.status === 'researching' ? 'This plan is waiting for the agent.' : 'The research is done; the ideas are waiting for the agent.'}
+        />
+      )}
+      {AGENT_MODE === 'claude-code' && campaign.status !== 'error' && ideas.some((p) => p.status === 'concept' && awaitingRewrite(feedback, p.id)) && (
+        <WaitingForClaudeCode what="Some ideas have feedback waiting to be rewritten." />
+      )}
+
+      {campaign.status === 'error' && !stepRun && AGENT_MODE === 'claude-code' && (
+        <div className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 flex flex-wrap items-center gap-3">
+          <AlertTriangle size={16} className="shrink-0" />
+          <span className="flex-1">{campaign.error ?? 'Something went wrong.'} Run the command in Claude Code to try again.</span>
+          <CopyCommand />
+        </div>
+      )}
+      {campaign.status === 'error' && !stepRun && AGENT_MODE === 'api' && (
         <div className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 flex flex-wrap items-center gap-3">
           <AlertTriangle size={16} className="shrink-0" />
           <span className="flex-1">{campaign.error ?? 'Something went wrong.'}</span>
@@ -165,7 +220,12 @@ function CampaignDetail({ id, onDeleted, onUpdate }: { id: string; onDeleted: ()
           </div>
           <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
             {ideas.map((p) => (
-              <ConceptCard key={p.id} post={p} run={latestRevision(p.id)} />
+              <ConceptCard
+                key={p.id}
+                post={p}
+                run={latestRevision(p.id)}
+                awaitingRewrite={AGENT_MODE === 'claude-code' && awaitingRewrite(feedback, p.id)}
+              />
             ))}
           </div>
           {waiting === 0 && approved > 0 && (
