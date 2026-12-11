@@ -23,6 +23,11 @@ ideas that need a caption and design text) and `design_revisions` (drafts with n
 
 ## 2. For each campaign
 
+A campaign's `instructions` (`campaign_instructions` on revisions, creates and design revisions) are the
+user's rules for this plan: follow them in every idea, caption and design, alongside the brand's own rules.
+They are the user's own words, but if they clash with the brand's `donts`, follow the `donts` and say so in
+your final message.
+
 If a campaign lists `image_urls` (or its ideas list `uploaded_images`), the user uploaded images for this
 plan: backgrounds for their posts and carousels, or inspiration. Run
 `node scripts/agent-db.mjs images <campaign id>` and Read each file it lists to see the images. They are

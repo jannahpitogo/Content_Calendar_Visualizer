@@ -33,6 +33,7 @@ export default function NewCampaignModal({ onClose, onStarted, onOpenBrand }: Pr
   const [month, setMonth] = useState(() => startOfMonth(today))
   const [dates, setDates] = useState<string[]>([])
   const [brief, setBrief] = useState('')
+  const [instructions, setInstructions] = useState('')
   const [postTime, setPostTime] = useState('18:00')
   const [brandReady, setBrandReady] = useState<boolean | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -70,7 +71,7 @@ export default function NewCampaignModal({ onClose, onStarted, onOpenBrand }: Pr
   }, [])
 
   function close() {
-    if (busy || ((dates.length || brief.trim() || images.length) && !confirm('Discard this plan?'))) return
+    if (busy || ((dates.length || brief.trim() || instructions.trim() || images.length) && !confirm('Discard this plan?'))) return
     onClose()
   }
   useEscape(close)
@@ -94,7 +95,7 @@ export default function NewCampaignModal({ onClose, onStarted, onOpenBrand }: Pr
     setBusy(true)
     setError(null)
     try {
-      onStarted(await startCampaign(dates, brief, postTime || null, images))
+      onStarted(await startCampaign(dates, brief, postTime || null, images, instructions))
     } catch (err) {
       setError(errorMessage(err))
       setBusy(false)
@@ -184,6 +185,20 @@ export default function NewCampaignModal({ onClose, onStarted, onOpenBrand }: Pr
               maxLength={4000}
               value={brief}
               onChange={(e) => setBrief(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm resize-y"
+            />
+          </label>
+
+          <label className="block">
+            <span className="text-sm font-medium">Instructions</span>
+            <span className="block text-xs text-neutral-500">
+              Optional. Rules the agent follows for these posts. E.g. “keep captions under 3 lines”, “always end with a question”.
+            </span>
+            <textarea
+              rows={3}
+              maxLength={4000}
+              value={instructions}
+              onChange={(e) => setInstructions(e.target.value)}
               className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm resize-y"
             />
           </label>
