@@ -109,6 +109,7 @@ function CampaignDetail({ id, onDeleted, onUpdate }: { id: string; onDeleted: ()
       active = false
     }
   }, [])
+  const [section, setSection] = useState<'ideas' | 'posts' | 'trends'>('ideas')
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
 
@@ -124,6 +125,12 @@ function CampaignDetail({ id, onDeleted, onUpdate }: { id: string; onDeleted: ()
   const waiting = ideas.filter((p) => p.status === 'concept').length
   const spent = runs.reduce((sum, r) => sum + (r.input_tokens * INPUT_PER_M + r.output_tokens * OUTPUT_PER_M) / 1e6, 0)
   const report = campaign.trend_report as { summary?: string; sources?: { url: string; title: string }[] } | null
+
+  const tabs: (readonly ['ideas' | 'posts' | 'trends', string])[] = []
+  if (ideas.length > 0 || drafts.length === 0) tabs.push(['ideas', `Post ideas${ideas.length ? ` (${ideas.length})` : ''}`])
+  if (drafts.length > 0) tabs.push(['posts', `Posts (${readyCount}/${drafts.length} approved)`])
+  if (report?.summary) tabs.push(['trends', 'Trend report'])
+  const active = tabs.some(([k]) => k === section) ? section : (tabs[0]?.[0] ?? 'ideas')
 
   async function run(work: () => Promise<void>) {
     setBusy(true)
@@ -201,30 +208,45 @@ function CampaignDetail({ id, onDeleted, onUpdate }: { id: string; onDeleted: ()
       )}
       {actionError && <p className="text-sm text-red-600">{actionError}</p>}
 
-      {report?.summary && (
-        <details className="bg-white rounded-xl border border-neutral-200 group">
-          <summary className="cursor-pointer px-4 py-3 text-sm font-semibold select-none">Trend report</summary>
-          <div className="px-4 pb-4 space-y-3">
-            <p className="text-sm text-neutral-700 whitespace-pre-wrap">{report.summary}</p>
-            {Boolean(report.sources?.length) && (
-              <div>
-                <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wide mb-1">Sources</p>
-                <ul className="space-y-1">
-                  {report.sources!.filter((s) => isWebUrl(s.url)).map((s) => (
-                    <li key={s.url}>
-                      <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-sm text-blue-600 hover:underline inline-flex items-center gap-1">
-                        {s.title || s.url} <ExternalLink size={12} />
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        </details>
+      {tabs.length > 1 && (
+        <div className="flex gap-1 border-b border-neutral-200 overflow-x-auto" role="tablist">
+          {tabs.map(([key, label]) => (
+            <button
+              key={key}
+              role="tab"
+              aria-selected={active === key}
+              onClick={() => setSection(key)}
+              className={`px-4 py-2 text-sm font-medium whitespace-nowrap -mb-px border-b-2 ${
+                active === key ? 'border-brand-500 text-neutral-900' : 'border-transparent text-neutral-500 hover:text-neutral-900'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       )}
 
-      {ideas.length > 0 && (
+      {active === 'trends' && report?.summary && (
+        <div className="bg-white rounded-xl border border-neutral-200 p-4 space-y-3">
+          <p className="text-sm text-neutral-700 whitespace-pre-wrap">{report.summary}</p>
+          {Boolean(report.sources?.length) && (
+            <div>
+              <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wide mb-1">Sources</p>
+              <ul className="space-y-1">
+                {report.sources!.filter((s) => isWebUrl(s.url)).map((s) => (
+                  <li key={s.url}>
+                    <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-sm text-blue-600 hover:underline inline-flex items-center gap-1">
+                      {s.title || s.url} <ExternalLink size={12} />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+
+      {active === 'ideas' && ideas.length > 0 && (
         <>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="font-semibold">Post ideas</h3>
@@ -246,20 +268,20 @@ function CampaignDetail({ id, onDeleted, onUpdate }: { id: string; onDeleted: ()
         </>
       )}
 
-      {approved > 0 && AGENT_MODE === 'claude-code' && (
+      {active === 'ideas' && approved > 0 && AGENT_MODE === 'claude-code' && (
         <WaitingForClaudeCode
           what={`${approved} approved ${approved === 1 ? 'idea is' : 'ideas are'} waiting for a caption and design.${waiting ? ' You can decide the rest first, or go ahead now.' : ''}`}
         />
       )}
-      {approved > 0 && AGENT_MODE === 'api' && (
+      {active === 'ideas' && approved > 0 && AGENT_MODE === 'api' && (
         <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           Creating designs automatically isn't built for API mode yet. Switch to Claude Code mode to continue.
         </p>
       )}
 
-      {drafts.length > 0 && (
+      {active === 'posts' && drafts.length > 0 && (
         <>
-          <div className="flex flex-wrap items-baseline justify-between gap-2 pt-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="font-semibold">Posts</h3>
             <p className="text-sm text-neutral-500">
               {readyCount} of {drafts.length} approved
