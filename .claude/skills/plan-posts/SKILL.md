@@ -38,8 +38,9 @@ Save it: write `{"summary": "<report>", "sources": [{"url": "...", "title": "...
 up to 15) to `.agent-work/report-<campaign id>.json`, then run
 `node scripts/agent-db.mjs save-report <campaign id> .agent-work/report-<campaign id>.json`.
 
-**Plan**: write exactly one idea per date in the campaign's `dates`. Each idea:
-- `date`: one of the campaign's dates (YYYY-MM-DD)
+**Plan**: write exactly one idea per date in the campaign's `dates_to_plan` (dates whose idea the user
+already approved are left out; don't plan them again, but avoid duplicating them). Each idea:
+- `date`: one of the campaign's `dates_to_plan` (YYYY-MM-DD)
 - `title`: short working title, under 60 characters
 - `hook`: the first line people see, which makes them stop scrolling, under 120 characters
 - `angle`: what the post says and why it's useful or interesting, 1–3 sentences
@@ -75,7 +76,8 @@ Turn the idea into a finished post for its `template`. Write:
   character limit. Keep it short and punchy: it's read on a phone in a second or two.
 - `caption`: the Instagram caption, in the brand's voice and rules (check `dos` and `donts`). Open with the
   hook, expand on what the image says, include the campaign's `brief` where it fits (for example an offer and
-  its end date), and end as the brand's rules say. No hashtags in the caption itself.
+  its end date), and end as the brand's rules say. No hashtags in the caption itself. The caption plus a
+  blank line and the hashtags must stay under 2,200 characters (Instagram's limit); aim for far less.
 - `hashtags`: the brand's `default_hashtags` plus 3–8 specific, relevant ones. At most 30 in total.
 - `alt_text`: one or two sentences describing the image for people using screen readers, including its text.
 

@@ -49,7 +49,17 @@ Deno.serve(async (req) => {
       (async () => {
         const usage: Usage = { input: 0, output: 0 }
         try {
-          const dates: string[] = [...campaign.dates].sort()
+          // Dates whose idea was already approved (or turned into a post) keep it
+          const kept = await admin
+            .from('posts')
+            .select('post_date')
+            .eq('campaign_id', campaign.id)
+            .eq('user_id', user.id)
+            .not('status', 'in', '(concept,rejected)')
+          if (kept.error) throw kept.error
+          const taken = new Set(kept.data.map((p) => p.post_date))
+          const dates: string[] = [...campaign.dates].sort().filter((d: string) => !taken.has(d))
+          if (!dates.length) throw new AgentError('Every date in this plan already has an approved idea.')
           const result = await callStructured<{ concepts: (Partial<Concept> & { date?: string })[] }>(
             {
               system: SYSTEM,
@@ -64,6 +74,7 @@ Ideas the brand rejected before (don't suggest these or close variations):
 ${await rejectedIdeas(user.id)}
 
 Today is ${today(kit.time_zone)}. Write exactly one post idea for each of these dates: ${dates.join(', ')}.
+${taken.size ? `Ideas for ${[...taken].join(', ')} are already approved; don't duplicate them.` : ''}
 Use moments that fall on or near a date when they fit.
 
 ${CONCEPT_RULES}`,
@@ -80,9 +91,16 @@ ${CONCEPT_RULES}`,
           const missing = dates.filter((d) => !byDate.has(d))
           if (missing.length) throw new AgentError(`The agent didn't plan ${missing.join(', ')}. Try again.`)
 
-          // A retry replaces ideas that are still waiting for a decision; approved and rejected ones stay
-          const cleared = await admin.from('posts').delete().eq('campaign_id', campaign.id).eq('user_id', user.id).eq('status', 'concept')
-          if (cleared.error) throw cleared.error
+          // A retry replaces undecided and rejected ideas for these dates. The new ones go in first,
+          // so a failed save never leaves the plan empty.
+          const old = await admin
+            .from('posts')
+            .select('id')
+            .eq('campaign_id', campaign.id)
+            .eq('user_id', user.id)
+            .in('status', ['concept', 'rejected'])
+            .in('post_date', dates)
+          if (old.error) throw old.error
           const inserted = await admin.from('posts').insert(
             dates.map((date) => {
               const { title, ...concept } = byDate.get(date)!
@@ -98,6 +116,10 @@ ${CONCEPT_RULES}`,
             }),
           )
           if (inserted.error) throw inserted.error
+          if (old.data.length) {
+            const cleared = await admin.from('posts').delete().eq('user_id', user.id).in('id', old.data.map((p) => p.id))
+            if (cleared.error) throw cleared.error
+          }
           await admin
             .from('campaigns')
             .update({ status: 'concepts_ready', updated_at: new Date().toISOString() })

@@ -2,14 +2,13 @@ import { useCallback, useEffect, useState } from 'react'
 import { format, parseISO } from 'date-fns'
 import { AlertTriangle, Check, Copy, ExternalLink, Loader2, Plus, RefreshCw, Sparkles, Terminal, Trash2 } from 'lucide-react'
 import { useCampaign } from '../hooks/useCampaign'
-import { AGENT_COMMAND, AGENT_MODE, awaitingRewrite, deleteCampaign, listCampaigns, retryCampaign, type AgentRun } from '../lib/agent'
+import { AGENT_COMMAND, AGENT_MODE, AGENT_ONLY, awaitingRewrite, deleteCampaign, listCampaigns, retryCampaign, type AgentRun } from '../lib/agent'
 import { getBrandKit } from '../lib/brand'
 import { loadFonts } from '../lib/fonts'
-import type { BrandKit } from '../lib/types'
-import DesignCard from './DesignCard'
 import { errorMessage } from '../lib/errors'
-import type { Campaign, CampaignStatus } from '../lib/types'
+import type { BrandKit, Campaign, CampaignStatus } from '../lib/types'
 import ConceptCard from './ConceptCard'
+import DesignCard from './DesignCard'
 import NewCampaignModal from './NewCampaignModal'
 
 const STATUS: Record<CampaignStatus, { label: string; className: string }> = {
@@ -89,9 +88,8 @@ function WaitingForClaudeCode({ what }: { what: string }) {
   )
 }
 
-
 function CampaignDetail({ id, onDeleted, onUpdate }: { id: string; onDeleted: () => void; onUpdate: (c: Campaign) => void }) {
-  const { campaign, posts, runs, feedback, error } = useCampaign(id)
+  const { campaign, posts, runs, feedback, error, refresh } = useCampaign(id)
   // Keeps the status in the plan list up to date
   useEffect(() => {
     if (campaign) onUpdate(campaign)
@@ -119,9 +117,9 @@ function CampaignDetail({ id, onDeleted, onUpdate }: { id: string; onDeleted: ()
 
   const stepRun = runs.find((r) => r.status === 'running' && !r.post_id && (r.kind === 'research' || r.kind === 'plan'))
   const latestRevision = (postId: string) => runs.find((r) => r.post_id === postId && r.kind === 'revise') ?? null
-  const ideas = posts.filter((p) => ['concept', 'concept_approved', 'rejected'].includes(p.status))
+  const ideas = posts.filter((p) => AGENT_ONLY.includes(p.status))
   const approved = ideas.filter((p) => p.status === 'concept_approved').length
-  const drafts = posts.filter((p) => !['concept', 'concept_approved', 'rejected'].includes(p.status) && p.template_id)
+  const drafts = posts.filter((p) => !AGENT_ONLY.includes(p.status) && p.template_id)
   const readyCount = drafts.filter((p) => p.status !== 'draft').length
   const waiting = ideas.filter((p) => p.status === 'concept').length
   const spent = runs.reduce((sum, r) => sum + (r.input_tokens * INPUT_PER_M + r.output_tokens * OUTPUT_PER_M) / 1e6, 0)
@@ -241,6 +239,7 @@ function CampaignDetail({ id, onDeleted, onUpdate }: { id: string; onDeleted: ()
                 post={p}
                 run={latestRevision(p.id)}
                 awaitingRewrite={AGENT_MODE === 'claude-code' && awaitingRewrite(feedback, p.id)}
+                onChanged={refresh}
               />
             ))}
           </div>
@@ -275,6 +274,7 @@ function CampaignDetail({ id, onDeleted, onUpdate }: { id: string; onDeleted: ()
                   post={p}
                   kit={kit}
                   awaitingRewrite={AGENT_MODE === 'claude-code' && awaitingRewrite(feedback, p.id, 'design')}
+                  onChanged={refresh}
                 />
               ))}
             </div>

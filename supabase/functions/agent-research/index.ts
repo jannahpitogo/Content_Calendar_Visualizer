@@ -78,8 +78,6 @@ Use plain text with short headings and "- " bullets. No tables.`,
             .update({ trend_report, status: 'planning', updated_at: new Date().toISOString() })
             .eq('id', campaign.id)
           if (saved.error) throw saved.error
-          await finishRun(runId, usage)
-          await callFunction('agent-plan', authorization, { campaign_id: campaign.id })
         } catch (e) {
           console.error('research failed', e)
           const message = failureMessage(e)
@@ -87,6 +85,18 @@ Use plain text with short headings and "- " bullets. No tables.`,
           await admin
             .from('campaigns')
             .update({ status: 'error', error: message, updated_at: new Date().toISOString() })
+            .eq('id', campaign.id)
+          return
+        }
+        // The research succeeded even if planning can't start; "Try again" then only plans
+        await finishRun(runId, usage)
+        try {
+          await callFunction('agent-plan', authorization, { campaign_id: campaign.id })
+        } catch (e) {
+          console.error('starting agent-plan failed', e)
+          await admin
+            .from('campaigns')
+            .update({ status: 'error', error: 'The research is done, but planning couldn’t start. Try again.', updated_at: new Date().toISOString() })
             .eq('id', campaign.id)
         }
       })(),

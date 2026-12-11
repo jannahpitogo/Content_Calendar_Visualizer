@@ -57,3 +57,26 @@ export const blocking = (problems) => problems.filter((p) => !p.includes('(it wa
 export function slideCount(templateId, fields) {
   return templateId === 'carousel' ? 2 + (fields?.slides?.length ?? 0) : 1
 }
+
+/* ---------- Captions and hashtags (also shared by the app and scripts/agent-db.mjs) ---------- */
+
+/** Instagram's limit for the whole caption, hashtags included */
+export const MAX_CAPTION = 2200
+/** Instagram's limit on hashtags per post */
+export const MAX_HASHTAGS = 30
+
+/** ["#a", "b", "c d"] → ["#a", "#b", "#cd"]: no repeats, at most 30 */
+export const cleanHashtags = (tags) =>
+  [
+    ...new Set(
+      tags.map((h) => (typeof h === 'string' ? h.replace(/^#+/, '').replace(/\s+/g, '') : '')).filter(Boolean),
+    ),
+  ]
+    .slice(0, MAX_HASHTAGS)
+    .map((h) => `#${h}`)
+
+/** "#a, b #c" → ["#a", "#b", "#c"] */
+export const parseHashtags = (s) => cleanHashtags(s.split(/[\s,]+/))
+
+/** The caption as it will appear on Instagram: text, a blank line, then the hashtags */
+export const fullCaption = (caption, hashtags) => [caption.trim(), hashtags.join(' ')].filter(Boolean).join('\n\n')

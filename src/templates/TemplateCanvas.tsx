@@ -1,6 +1,6 @@
-import { forwardRef, type CSSProperties, type ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import type { BrandKit } from '../lib/types'
-import type { Slide, Style, TemplateFields } from './fields.mjs'
+import { slideCount, type Slide, type Style, type TemplateFields } from './fields.mjs'
 
 /** Instagram portrait post size. Rendered images are exactly this many pixels. */
 export const WIDTH = 1080
@@ -46,11 +46,11 @@ interface Props {
 }
 
 /** One design at full size (1080×1350). Wrap it in TemplatePreview to show it smaller. */
-const TemplateCanvas = forwardRef<HTMLDivElement, Props>(function TemplateCanvas({ templateId, fields, kit, slide = 0 }, ref) {
+export default function TemplateCanvas({ templateId, fields, kit, slide = 0 }: Props) {
   const p = palette(kit, fields._style ?? 'light')
   const headingFont = `"${kit.heading_font}", system-ui, sans-serif`
   const bodyFont = `"${kit.body_font}", system-ui, sans-serif`
-  const total = templateId === 'carousel' ? 2 + slides(fields.slides).length : 1
+  const total = slideCount(templateId, fields)
 
   const root: CSSProperties = {
     width: WIDTH,
@@ -206,11 +206,9 @@ const TemplateCanvas = forwardRef<HTMLDivElement, Props>(function TemplateCanvas
   }
 
   return (
-    <div ref={ref} style={root}>
+    <div style={root}>
       {header}
       {body}
     </div>
   )
-})
-
-export default TemplateCanvas
+}

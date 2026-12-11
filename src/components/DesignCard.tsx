@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { format, parseISO } from 'date-fns'
 import { Check, ChevronLeft, ChevronRight, Loader2, MessageSquare, Pencil, Plus, Trash2 } from 'lucide-react'
-import { AGENT_COMMAND, AGENT_MODE, approveDesign, designFeedback, fullCaption, parseHashtags, reopenDraft, saveDraft } from '../lib/agent'
+import { AGENT_COMMAND, AGENT_MODE, approveDesign, designFeedback, reopenDraft, saveDraft } from '../lib/agent'
 import { errorMessage } from '../lib/errors'
 import type { BrandKit, Post } from '../lib/types'
-import { slideCount, SPEC, STYLES, type FieldSpec, type Slide, type Style, type TemplateFields, type TemplateId } from '../templates/fields.mjs'
+import { fullCaption, MAX_CAPTION, parseHashtags, slideCount, SPEC, STYLES, type FieldSpec, type Slide, type Style, type TemplateFields, type TemplateId } from '../templates/fields.mjs'
 import TemplatePreview from '../templates/TemplatePreview'
 
 const STYLE_NAMES: Record<Style, string> = { light: 'Light', bold: 'Bold', dark: 'Dark' }
@@ -77,9 +77,11 @@ interface Props {
   kit: BrandKit
   /** Claude Code mode: feedback was sent and the next /plan-posts will redo this draft */
   awaitingRewrite: boolean
+  /** Reloads the plan, for changes that don't touch the post itself (feedback) */
+  onChanged: () => void
 }
 
-export default function DesignCard({ post, kit, awaitingRewrite }: Props) {
+export default function DesignCard({ post, kit, awaitingRewrite, onChanged }: Props) {
   const templateId = (post.template_id ?? 'quote') as TemplateId
   const spec = SPEC[templateId]
   const [fields, setFields] = useState<TemplateFields>(() => ({ _style: 'light', ...(post.template_fields as TemplateFields | null) }))
@@ -102,6 +104,7 @@ export default function DesignCard({ post, kit, awaitingRewrite }: Props) {
   const slides = slideCount(templateId, fields)
   const shownSlide = Math.min(slide, slides - 1)
   const edits = () => ({ caption, hashtags: parseHashtags(hashtags), alt_text: altText, template_fields: fields })
+  const captionLength = fullCaption(caption, parseHashtags(hashtags)).length
 
   async function act(kind: 'save' | 'approve' | 'other', work: () => Promise<unknown>) {
     setBusy(kind)
@@ -128,6 +131,7 @@ export default function DesignCard({ post, kit, awaitingRewrite }: Props) {
     if (await act('other', () => designFeedback(post, feedback.trim()))) {
       setGiving(false)
       setFeedback('')
+      onChanged()
     }
   }
 
@@ -180,8 +184,13 @@ export default function DesignCard({ post, kit, awaitingRewrite }: Props) {
         {editable ? (
           <>
             <label className="block">
-              <span className="text-xs font-medium text-neutral-600">Caption</span>
-              <textarea rows={6} value={caption} maxLength={2000} onChange={(e) => setCaption(e.target.value)} className={`mt-1 ${input}`} />
+              <span className="flex justify-between text-xs font-medium text-neutral-600">
+                Caption
+                <span className={`text-[11px] ${captionLength > MAX_CAPTION ? 'text-red-600' : 'text-neutral-400'}`}>
+                  {captionLength}/{MAX_CAPTION} with hashtags
+                </span>
+              </span>
+              <textarea rows={6} value={caption} maxLength={MAX_CAPTION} onChange={(e) => setCaption(e.target.value)} className={`mt-1 ${input}`} />
             </label>
             <label className="block">
               <span className="text-xs font-medium text-neutral-600">Hashtags</span>
@@ -265,7 +274,7 @@ export default function DesignCard({ post, kit, awaitingRewrite }: Props) {
             <button
               onClick={() => act('other', () => reopenDraft(post))}
               disabled={busy !== null}
-              className="flex items-center gap-1 text-sm text-neutral-500 hover:text-neutral-900"
+              className="flex items-center gap-1 text-sm text-neutral-500 hover:text-neutral-900 disabled:opacity-50"
             >
               <Pencil size={14} /> Edit again
             </button>

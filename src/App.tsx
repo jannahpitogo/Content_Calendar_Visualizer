@@ -47,7 +47,7 @@ function Workspace({ user }: { user: User }) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [form, setForm] = useState<FormState>(null)
   const [calendarPosition, setCalendarPosition] = useState<CalendarPosition | null>(null)
-  const { posts: allPosts, loading, error, apply } = usePosts()
+  const { posts: allPosts, loading, error, apply } = usePosts(user.id)
   const [profile, setProfile] = useProfile(user)
   const pending = usePendingIdeas(user.id)
   // Agent ideas live in the Agent tab until they become real posts

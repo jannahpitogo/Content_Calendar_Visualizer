@@ -20,7 +20,7 @@ import { errorMessage } from '../lib/errors'
 import type { Campaign } from '../lib/types'
 
 /** More dates means a longer run; Edge Functions stop after their time limit. */
-export const MAX_DATES = 14
+const MAX_DATES = 14
 
 interface Props {
   onClose: () => void

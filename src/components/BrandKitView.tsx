@@ -3,6 +3,7 @@ import { Check, ImagePlus, Trash2 } from 'lucide-react'
 import { emptyBrandKit, FONTS, getBrandKit, saveBrandKit } from '../lib/brand'
 import { errorMessage } from '../lib/errors'
 import type { BrandColors, BrandKit } from '../lib/types'
+import { parseHashtags } from '../templates/fields.mjs'
 
 const COLOR_LABELS: Record<keyof BrandColors, string> = {
   primary: 'Primary',
@@ -17,10 +18,6 @@ const lines = (s: string) =>
     .split('\n')
     .map((l) => l.trim())
     .filter(Boolean)
-
-/** "#a, b  #c" → ["#a", "#b", "#c"] */
-const parseHashtags = (s: string) =>
-  [...new Set(s.split(/[\s,]+/).map((h) => h.replace(/^#+/, '').trim()).filter(Boolean))].map((h) => `#${h}`)
 
 function timeZones() {
   try {
@@ -73,7 +70,7 @@ const fromDraft = (d: Draft): BrandKit => ({
   voice: d.voice.trim(),
   dos: lines(d.dos).slice(0, 20),
   donts: lines(d.donts).slice(0, 20),
-  default_hashtags: parseHashtags(d.default_hashtags).slice(0, 30),
+  default_hashtags: parseHashtags(d.default_hashtags),
 })
 
 export default function BrandKitView() {

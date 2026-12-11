@@ -19,7 +19,7 @@
 
 import { existsSync, readFileSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
-import { blocking, cleanFields, SPEC } from '../src/templates/fields.mjs'
+import { blocking, cleanFields, cleanHashtags, fullCaption, MAX_CAPTION, SPEC } from '../src/templates/fields.mjs'
 
 for (const file of ['.env', '.env.agent.local']) if (existsSync(file)) process.loadEnvFile(file)
 
@@ -98,6 +98,25 @@ async function ownCampaign(uid, id) {
   return campaign
 }
 
+/**
+ * For each campaign, the dates that still need an idea: every date except those whose idea was approved
+ * (or is already a draft or post). Undecided and rejected ideas get replaced.
+ */
+async function datesToPlan(uid, campaigns) {
+  const ids = campaigns.map((c) => c.id)
+  const kept = ids.length
+    ? await check(
+        db.from('posts').select('campaign_id, post_date').eq('user_id', uid).in('campaign_id', ids).not('status', 'in', '(concept,rejected)'),
+      )
+    : []
+  return new Map(
+    campaigns.map((c) => {
+      const taken = new Set(kept.filter((k) => k.campaign_id === c.id).map((k) => k.post_date))
+      return [c.id, [...c.dates].sort().filter((d) => !taken.has(d))]
+    }),
+  )
+}
+
 async function pending(uid) {
   const kit = await check(
     db
@@ -114,9 +133,20 @@ async function pending(uid) {
       .in('status', ['researching', 'planning', 'error'])
       .order('created_at'),
   )
+  const toPlan = await datesToPlan(uid, campaigns)
   const rejected = await check(
     db.from('posts').select('title, concept').eq('user_id', uid).eq('status', 'rejected').order('created_at', { ascending: false }).limit(20),
   )
+
+  // Each campaign's brief and trend report, read once
+  const briefs = new Map()
+  const campaignInfo = async (id) => {
+    if (!briefs.has(id)) {
+      const c = await check(db.from('campaigns').select('brief, trend_report').eq('id', id).eq('user_id', uid).single())
+      briefs.set(id, { campaign_brief: c.brief, trend_report: c.trend_report?.summary ?? null })
+    }
+    return briefs.get(id)
+  }
 
   // Ideas whose latest feedback is from the user and hasn't been answered yet
   const ideas = await check(
@@ -133,27 +163,29 @@ async function pending(uid) {
         .in('post_id', ideas.map((i) => i.id))
         .order('created_at'),
     )
-    for (const idea of ideas) {
-      const history = feedback.filter((f) => f.post_id === idea.id)
-      if (history.at(-1)?.author !== 'user') continue
-      const campaign = await check(db.from('campaigns').select('brief, trend_report').eq('id', idea.campaign_id).eq('user_id', uid).single())
-      const siblings = await check(
-        db
-          .from('posts')
-          .select('title, post_date')
-          .eq('campaign_id', idea.campaign_id)
-          .eq('user_id', uid)
-          .neq('id', idea.id)
-          .in('status', ['concept', 'concept_approved']),
-      )
+    const waiting = ideas.filter((idea) => feedback.filter((f) => f.post_id === idea.id).at(-1)?.author === 'user')
+    // The other ideas in the same plans, in one query
+    const siblings = waiting.length
+      ? await check(
+          db
+            .from('posts')
+            .select('id, title, post_date, campaign_id')
+            .eq('user_id', uid)
+            .in('campaign_id', [...new Set(waiting.map((i) => i.campaign_id))])
+            .in('status', ['concept', 'concept_approved']),
+        )
+      : []
+    for (const idea of waiting) {
+      const history = feedback.filter((f) => f.post_id === idea.id && f.author === 'user')
       revisions.push({
         post_id: idea.id,
         post_date: idea.post_date,
         current: { title: idea.title, ...idea.concept },
-        feedback_history: history.filter((h) => h.author === 'user').map((h) => ({ version: h.snapshot, feedback: h.message })),
-        other_ideas_in_plan: siblings,
-        campaign_brief: campaign.brief,
-        trend_report: campaign.trend_report?.summary ?? null,
+        feedback_history: history.map((h) => ({ version: h.snapshot, feedback: h.message })),
+        other_ideas_in_plan: siblings
+          .filter((p) => p.campaign_id === idea.campaign_id && p.id !== idea.id)
+          .map((p) => ({ title: p.title, post_date: p.post_date })),
+        ...(await campaignInfo(idea.campaign_id)),
       })
     }
   }
@@ -167,14 +199,6 @@ async function pending(uid) {
       .eq('status', 'concept_approved')
       .order('post_date'),
   )
-  const briefs = new Map()
-  const campaignInfo = async (id) => {
-    if (!briefs.has(id)) {
-      const c = await check(db.from('campaigns').select('brief, trend_report').eq('id', id).eq('user_id', uid).single())
-      briefs.set(id, { campaign_brief: c.brief, trend_report: c.trend_report?.summary ?? null })
-    }
-    return briefs.get(id)
-  }
   const creates = []
   for (const post of approved) {
     creates.push({ post_id: post.id, post_date: post.post_date, idea: { title: post.title, ...post.concept }, template: post.template_id, ...(await campaignInfo(post.campaign_id)) })
@@ -222,7 +246,7 @@ async function pending(uid) {
     templates: TEMPLATES,
     template_fields: Object.fromEntries(Object.entries(SPEC).map(([id, s]) => [id, s.fields])),
     rejected_ideas: rejected.map((p) => ({ title: p.title, hook: p.concept?.hook ?? null })),
-    campaigns,
+    campaigns: campaigns.map((c) => ({ ...c, dates_to_plan: toPlan.get(c.id) })),
     revisions,
     creates,
     design_revisions: designRevisions,
@@ -231,6 +255,7 @@ async function pending(uid) {
 
 async function saveReport(uid, id, file) {
   const campaign = await ownCampaign(uid, id)
+  if (!['researching', 'error'].includes(campaign.status)) fail(`This plan is "${campaign.status}", so its report was left as is.`)
   const input = readJson(file)
   const summary = clip(input.summary, 8000)
   if (!summary) fail('The report has no summary.')
@@ -250,29 +275,38 @@ async function saveReport(uid, id, file) {
 
 async function savePlan(uid, id, file) {
   const campaign = await ownCampaign(uid, id)
-  const dates = [...campaign.dates].sort()
+  if (!['planning', 'error'].includes(campaign.status)) fail(`This plan is "${campaign.status}", so it was left as is.`)
+  if (!campaign.trend_report) fail('Save the research report first (save-report).')
+  const dates = (await datesToPlan(uid, [campaign])).get(campaign.id)
   const input = readJson(file)
   const byDate = new Map()
   const problems = []
   for (const raw of Array.isArray(input.concepts) ? input.concepts : []) {
     const concept = cleanConcept(raw)
     if (!concept) problems.push(`Unusable idea for ${raw?.date ?? '?'} (needs title, hook and a valid template)`)
-    else if (!dates.includes(raw.date)) problems.push(`${raw.date} isn't one of the plan's dates`)
+    else if (!campaign.dates.includes(raw.date)) problems.push(`${raw.date} isn't one of the plan's dates`)
+    else if (!dates.includes(raw.date)) problems.push(`${raw.date} already has an approved idea, so it was skipped`)
     else if (!byDate.has(raw.date)) byDate.set(raw.date, concept)
   }
   const missing = dates.filter((d) => !byDate.has(d))
   if (missing.length) fail(`Missing ideas for ${missing.join(', ')}. ${problems.join('; ')}`.trim())
 
-  // Ideas still waiting for a decision are replaced; approved and rejected ones stay
-  await check(db.from('posts').delete().eq('campaign_id', campaign.id).eq('user_id', uid).eq('status', 'concept'))
-  await check(
-    db.from('posts').insert(
-      dates.map((date) => {
-        const { title, ...concept } = byDate.get(date)
-        return { user_id: uid, campaign_id: campaign.id, title, post_date: date, status: 'concept', concept, template_id: concept.template }
-      }),
-    ),
+  // Undecided and rejected ideas for these dates are replaced. The new ones go in first, so a failed
+  // save never leaves the plan empty.
+  const old = !dates.length ? [] : await check(
+    db.from('posts').select('id').eq('campaign_id', campaign.id).eq('user_id', uid).in('status', ['concept', 'rejected']).in('post_date', dates),
   )
+  if (dates.length) {
+    await check(
+      db.from('posts').insert(
+        dates.map((date) => {
+          const { title, ...concept } = byDate.get(date)
+          return { user_id: uid, campaign_id: campaign.id, title, post_date: date, status: 'concept', concept, template_id: concept.template }
+        }),
+      ),
+    )
+  }
+  if (old.length) await check(db.from('posts').delete().eq('user_id', uid).in('id', old.map((p) => p.id)))
   await check(db.from('campaigns').update({ status: 'concepts_ready', error: null, updated_at: now() }).eq('id', campaign.id).eq('user_id', uid))
   out({ ok: true, campaign: campaign.id, status: 'concepts_ready', ideas: dates.length, warnings: problems })
 }
@@ -304,19 +338,14 @@ async function saveDraft(uid, postId, file) {
   const { fields, problems } = cleanFields(post.template_id, input.template_fields)
   const stop = blocking(problems)
   if (!fields || stop.length) fail(`Fix the template fields: ${stop.join('; ')}`)
-  const caption = clip(input.caption, 2000)
+  const caption = clip(input.caption, MAX_CAPTION)
   if (!caption) fail('The caption is missing.')
-  const hashtags = [
-    ...new Set(
-      (Array.isArray(input.hashtags) ? input.hashtags : [])
-        .map((h) => (typeof h === 'string' ? h.replace(/^#+/, '').replace(/\s+/g, '').trim() : ''))
-        .filter(Boolean),
-    ),
-  ]
-    .slice(0, 30)
-    .map((h) => `#${h}`)
+  const hashtags = cleanHashtags(Array.isArray(input.hashtags) ? input.hashtags : [])
   const altText = clip(input.alt_text, 1000) || null
-  const description = [caption, hashtags.join(' ')].filter(Boolean).join('\n\n')
+  const description = fullCaption(caption, hashtags)
+  if (description.length > MAX_CAPTION) {
+    fail(`The caption and hashtags are ${description.length} characters; Instagram allows ${MAX_CAPTION}. Shorten them.`)
+  }
 
   if (post.status === 'draft') {
     await check(

@@ -1,5 +1,5 @@
 import { FunctionsHttpError } from '@supabase/supabase-js'
-import { blocking, cleanFields, type TemplateFields } from '../templates/fields.mjs'
+import { blocking, cleanFields, fullCaption, MAX_CAPTION, type TemplateFields } from '../templates/fields.mjs'
 import { makeThumbnail } from './thumbnail'
 import { removeFiles, store } from './posts'
 import { supabase } from './supabase'
@@ -111,7 +111,7 @@ export async function setConceptStatus(postId: string, status: 'concept' | 'conc
     .from('posts')
     .update({ status })
     .eq('id', postId)
-    .in('status', ['concept', 'concept_approved', 'rejected'])
+    .in('status', AGENT_ONLY)
     .select('id')
   if (error) throw error
   if (!data.length) throw new Error('This idea changed in another tab. Reload to see it.')
@@ -132,19 +132,15 @@ export interface DraftEdits {
   template_fields: TemplateFields
 }
 
-/** The caption as it will appear on Instagram: text, a blank line, then the hashtags */
-export const fullCaption = (caption: string, hashtags: string[]) =>
-  [caption.trim(), hashtags.join(' ')].filter(Boolean).join('\n\n')
-
-/** "#a, b #c" → ["#a", "#b", "#c"], at most 30 (Instagram's limit) */
-export const parseHashtags = (s: string) =>
-  [...new Set(s.split(/[\s,]+/).map((h) => h.replace(/^#+/, '').trim()).filter(Boolean))].slice(0, 30).map((h) => `#${h}`)
-
 /** Saves your edits to a draft. Only drafts can be edited; approve renders the final images. */
 export async function saveDraft(post: Post, edits: DraftEdits) {
   const { fields, problems } = cleanFields(post.template_id ?? '', edits.template_fields)
   const stop = blocking(problems)
   if (!fields || stop.length) throw new Error(`Fix these first: ${stop.join('; ')}`)
+  const description = fullCaption(edits.caption, edits.hashtags)
+  if (description.length > MAX_CAPTION) {
+    throw new Error(`The caption and hashtags are ${description.length} characters; Instagram allows ${MAX_CAPTION}.`)
+  }
   const { data, error } = await supabase
     .from('posts')
     .update({
@@ -152,7 +148,7 @@ export async function saveDraft(post: Post, edits: DraftEdits) {
       hashtags: edits.hashtags,
       alt_text: edits.alt_text.trim() || null,
       template_fields: fields,
-      description: fullCaption(edits.caption, edits.hashtags) || null,
+      description: description || null,
     })
     .eq('id', post.id)
     .eq('status', 'draft')

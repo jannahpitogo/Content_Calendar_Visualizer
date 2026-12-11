@@ -21,3 +21,9 @@ export const STYLES: Style[]
 export function cleanFields(templateId: string, raw: unknown): { fields: TemplateFields | null; problems: string[] }
 export function blocking(problems: string[]): string[]
 export function slideCount(templateId: string, fields: TemplateFields | null | undefined): number
+
+export const MAX_CAPTION: number
+export const MAX_HASHTAGS: number
+export function cleanHashtags(tags: unknown[]): string[]
+export function parseHashtags(s: string): string[]
+export function fullCaption(caption: string, hashtags: string[]): string

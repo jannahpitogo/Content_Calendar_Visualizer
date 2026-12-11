@@ -48,14 +48,18 @@ export function emptyBrandKit(): BrandKit {
 const COLUMNS =
   'name, niche, audience, voice, dos, donts, colors, heading_font, body_font, logo_url, logo_path, default_hashtags, default_post_time, time_zone'
 
+/** Older rows or hand edits may miss a color; the database returns times as HH:MM:SS */
+const normalize = (kit: BrandKit): BrandKit => ({
+  ...kit,
+  colors: { ...DEFAULT_COLORS, ...kit.colors },
+  default_post_time: kit.default_post_time.slice(0, 5),
+})
+
 /** The signed-in user's brand kit, or null if they haven't saved one yet. */
 export async function getBrandKit(): Promise<BrandKit | null> {
   const { data, error } = await supabase.from('brand_kits').select(COLUMNS).maybeSingle()
   if (error) throw error
-  if (!data) return null
-  const kit = data as BrandKit
-  // Older rows or hand edits may miss a color
-  return { ...kit, colors: { ...DEFAULT_COLORS, ...kit.colors }, default_post_time: kit.default_post_time.slice(0, 5) }
+  return data ? normalize(data as BrandKit) : null
 }
 
 /**
@@ -93,6 +97,5 @@ export async function saveBrandKit(kit: BrandKit, logo?: File | null, removeLogo
     throw error
   }
   if ((uploaded || removeLogo) && oldPath && oldPath !== next.logo_path) await removeFiles(oldPath)
-  const saved = data as BrandKit
-  return { ...saved, colors: { ...DEFAULT_COLORS, ...saved.colors }, default_post_time: saved.default_post_time.slice(0, 5) }
+  return normalize(data as BrandKit)
 }

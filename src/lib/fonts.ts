@@ -18,7 +18,14 @@ const loaded = new Map<string, Promise<unknown>>()
 export async function loadFonts(...families: string[]) {
   await Promise.all(
     families.map((family) => {
-      if (!loaded.has(family)) loaded.set(family, (LOADERS[family] ?? LOADERS.Inter)())
+      if (!loaded.has(family)) {
+        // A failed download is forgotten, so the next render tries again
+        const loading = (LOADERS[family] ?? LOADERS.Inter)().catch((e) => {
+          loaded.delete(family)
+          throw e
+        })
+        loaded.set(family, loading)
+      }
       return loaded.get(family)
     }),
   )

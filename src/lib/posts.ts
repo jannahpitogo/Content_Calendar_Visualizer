@@ -68,7 +68,7 @@ async function uploadFile(file: File) {
 }
 
 export async function removeFiles(...paths: (string | null)[]) {
-  const wanted = paths.filter((p): p is string => Boolean(p))
+  const wanted = [...new Set(paths.filter((p): p is string => Boolean(p)))]
   if (!wanted.length) return
   // The post is already saved or deleted by now, so report leftover files without failing
   const { data, error } = await supabase.storage.from(MEDIA_BUCKET).remove(wanted)
@@ -77,20 +77,22 @@ export async function removeFiles(...paths: (string | null)[]) {
   }
 }
 
+const PAGE = 1000
+
 export async function listPosts(): Promise<Post[]> {
   // Supabase caps each response (1,000 rows by default), so read in pages
   const posts: Post[] = []
   for (;;) {
-    const { data, error, count } = await supabase
+    const { data, error } = await supabase
       .from('posts')
-      .select('*', { count: 'exact' })
+      .select('*')
       .order('post_date', { ascending: false })
       .order('created_at', { ascending: false })
       .order('id')
-      .range(posts.length, posts.length + 999)
+      .range(posts.length, posts.length + PAGE - 1)
     if (error) throw error
     posts.push(...(data as Post[]))
-    if (!data.length || posts.length >= (count ?? 0)) return posts
+    if (data.length < PAGE) return posts
   }
 }
 
@@ -129,7 +131,7 @@ export async function updatePost(existing: Post, input: PostInput): Promise<Post
   const media = input.file ? await uploadFile(input.file) : null
   // The post may have been given another file since the form was opened
   const current = media
-    ? (await supabase.from('posts').select('media_path, thumb_path').eq('id', existing.id).maybeSingle()).data
+    ? (await supabase.from('posts').select('media_path, thumb_path, slide_paths').eq('id', existing.id).maybeSingle()).data
     : null
   const { data, error, status } = await supabase
     .from('posts')
@@ -137,7 +139,8 @@ export async function updatePost(existing: Post, input: PostInput): Promise<Post
       title: input.title,
       description: input.description || null,
       post_date: input.post_date,
-      ...(media ?? {}),
+      // A new file replaces every image, including an agent carousel's slides
+      ...(media ? { ...media, slide_urls: [], slide_paths: [] } : {}),
     })
     .eq('id', existing.id)
     .select()
@@ -149,14 +152,14 @@ export async function updatePost(existing: Post, input: PostInput): Promise<Post
   }
   if (media) {
     const old = current ?? existing
-    await removeFiles(old.media_path, old.thumb_path)
+    await removeFiles(old.media_path, old.thumb_path, ...(old.slide_paths ?? []))
   }
   return data as Post
 }
 
 export async function deletePost(post: Post): Promise<void> {
   // Ask for the deleted row: its files may differ from the copy this tab has
-  const { data, error } = await supabase.from('posts').delete().eq('id', post.id).select('media_path, thumb_path')
+  const { data, error } = await supabase.from('posts').delete().eq('id', post.id).select('media_path, thumb_path, slide_paths')
   if (error) throw error
-  for (const row of data) await removeFiles(row.media_path, row.thumb_path)
+  for (const row of data) await removeFiles(row.media_path, row.thumb_path, ...(row.slide_paths ?? []))
 }

@@ -1,4 +1,5 @@
-// Keep in sync with src/templates/registry.ts. The agent picks one template per post.
+// Keep in sync with src/templates/spec.json (Edge Functions can't import files from src/).
+// The agent picks one template per post.
 export const TEMPLATES = {
   quote: 'A single bold quote, statement or hot take',
   tips: 'A numbered list of 3–5 tips, steps or facts',

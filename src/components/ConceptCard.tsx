@@ -4,14 +4,7 @@ import { Check, Loader2, MessageSquare, RotateCcw, X } from 'lucide-react'
 import { AGENT_COMMAND, reviseConcept, setConceptStatus, type AgentRun } from '../lib/agent'
 import { errorMessage } from '../lib/errors'
 import type { Post } from '../lib/types'
-
-const TEMPLATE_NAMES: Record<string, string> = {
-  quote: 'Quote',
-  tips: 'Tips list',
-  announcement: 'Announcement',
-  carousel: 'Carousel',
-  before_after: 'Before / after',
-}
+import { SPEC, type TemplateId } from '../templates/fields.mjs'
 
 interface Concept {
   hook?: string
@@ -26,9 +19,11 @@ interface Props {
   run: AgentRun | null
   /** Claude Code mode: feedback was sent and the next /plan-posts will rewrite this idea */
   awaitingRewrite: boolean
+  /** Reloads the plan, for changes that don't touch the post itself (feedback) */
+  onChanged: () => void
 }
 
-export default function ConceptCard({ post, run, awaitingRewrite }: Props) {
+export default function ConceptCard({ post, run, awaitingRewrite, onChanged }: Props) {
   const [giving, setGiving] = useState(false)
   const [feedback, setFeedback] = useState('')
   const [busy, setBusy] = useState(false)
@@ -56,6 +51,7 @@ export default function ConceptCard({ post, run, awaitingRewrite }: Props) {
     if (await act(() => reviseConcept(post, feedback.trim()))) {
       setGiving(false)
       setFeedback('')
+      onChanged()
     }
   }
 
@@ -71,7 +67,7 @@ export default function ConceptCard({ post, run, awaitingRewrite }: Props) {
       <header className="flex items-center justify-between gap-2 text-xs">
         <span className="font-semibold text-neutral-700">{format(parseISO(post.post_date), 'EEE, MMM d')}</span>
         <span className="rounded-full bg-violet-100 text-violet-700 px-2 py-0.5 font-medium">
-          {TEMPLATE_NAMES[concept.template ?? ''] ?? concept.template}
+          {SPEC[concept.template as TemplateId]?.name ?? concept.template}
         </span>
       </header>
 
