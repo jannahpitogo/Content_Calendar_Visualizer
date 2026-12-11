@@ -1,5 +1,7 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
+import { format } from 'date-fns'
+import { Plus } from 'lucide-react'
 import type { CalendarPosition } from './components/CalendarView'
 import ErrorBoundary from './components/ErrorBoundary'
 import Layout, { type View } from './components/Layout'
@@ -80,6 +82,14 @@ function Workspace({ user }: { user: User }) {
       {view === 'calendar' ? (
         <div className="flex flex-col lg:flex-row gap-4 sm:gap-6">
           <div className="lg:w-[70%] min-w-0">
+            <div className="flex justify-end mb-3">
+              <button
+                onClick={() => setForm({ date: format(new Date(), 'yyyy-MM-dd'), post: null })}
+                className="flex items-center gap-1.5 px-4 py-2 text-sm rounded-lg bg-neutral-900 text-white hover:bg-neutral-700"
+              >
+                <Plus size={16} /> Add post manually
+              </button>
+            </div>
             <ErrorBoundary
               fallback={
                 <div className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">

@@ -44,6 +44,7 @@ export interface PostInput {
   title: string
   description: string
   post_date: string
+  post_time?: string // HH:MM in your local time; empty for no set time
   file?: File | null
 }
 

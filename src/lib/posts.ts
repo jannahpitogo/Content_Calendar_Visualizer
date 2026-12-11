@@ -77,6 +77,21 @@ export async function removeFiles(...paths: (string | null)[]) {
   }
 }
 
+/** Turns a date and a local HH:MM into the stored timestamp, or null when no time was chosen. */
+export function toScheduledAt(date: string, time?: string): string | null {
+  if (!time) return null
+  const d = new Date(`${date}T${time}`)
+  return Number.isNaN(d.getTime()) ? null : d.toISOString()
+}
+
+/** The local HH:MM of a stored timestamp, for a time input. */
+export function timeOf(scheduledAt: string | null | undefined): string {
+  if (!scheduledAt) return ''
+  const d = new Date(scheduledAt)
+  if (Number.isNaN(d.getTime())) return ''
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
 const PAGE = 1000
 
 export async function listPosts(): Promise<Post[]> {
@@ -110,6 +125,7 @@ export async function createPost(input: PostInput): Promise<Post> {
       title: input.title,
       description: input.description || null,
       post_date: input.post_date,
+      scheduled_at: toScheduledAt(input.post_date, input.post_time),
       ...(media ?? {}),
     })
     .select()
@@ -139,6 +155,7 @@ export async function updatePost(existing: Post, input: PostInput): Promise<Post
       title: input.title,
       description: input.description || null,
       post_date: input.post_date,
+      scheduled_at: toScheduledAt(input.post_date, input.post_time),
       // A new file replaces every image, including an agent carousel's slides
       ...(media ? { ...media, slide_urls: [], slide_paths: [] } : {}),
     })

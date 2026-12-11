@@ -2,22 +2,24 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Trash2, Upload, X } from 'lucide-react'
 import { useEscape } from '../hooks/useEscape'
 import { errorMessage } from '../lib/errors'
-import { ACCEPTED_TYPES, createPost, deletePost, PostGoneError, updatePost, validateFile } from '../lib/posts'
+import { ACCEPTED_TYPES, createPost, deletePost, PostGoneError, timeOf, updatePost, validateFile } from '../lib/posts'
 import type { Post } from '../lib/types'
 import { MAX_CAPTION } from '../templates/fields.mjs'
 
 interface Props {
   date: string // YYYY-MM-DD for new posts
+  defaultTime?: string // HH:MM suggested for new posts
   post: Post | null // existing post when editing
   onClose: () => void
   onSaved: (post: Post | null) => void
   onGone: (id: string) => void // the post being edited no longer exists
 }
 
-export default function PostFormModal({ date, post, onClose, onSaved, onGone }: Props) {
+export default function PostFormModal({ date, defaultTime, post, onClose, onSaved, onGone }: Props) {
   const [title, setTitle] = useState(post?.title ?? '')
   const [description, setDescription] = useState(post?.description ?? '')
   const [postDate, setPostDate] = useState(post?.post_date ?? date)
+  const [postTime, setPostTime] = useState(timeOf(post?.scheduled_at) || (post ? '' : defaultTime ?? ''))
   const [file, setFile] = useState<File | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -31,7 +33,8 @@ export default function PostFormModal({ date, post, onClose, onSaved, onGone }: 
     file !== null ||
     title !== (post?.title ?? '') ||
     description !== (post?.description ?? '') ||
-    postDate !== (post?.post_date ?? date)
+    postDate !== (post?.post_date ?? date) ||
+    postTime !== (timeOf(post?.scheduled_at) || (post ? '' : defaultTime ?? ''))
 
   function close() {
     if (busy || (dirty && !confirm('Discard your changes?'))) return
@@ -70,7 +73,7 @@ export default function PostFormModal({ date, post, onClose, onSaved, onGone }: 
     setBusy(true)
     setError(null)
     try {
-      const input = { title: title.trim(), description: description.trim(), post_date: postDate, file }
+      const input = { title: title.trim(), description: description.trim(), post_date: postDate, post_time: postTime, file }
       const saved = post ? await updatePost(post, input) : await createPost(input)
       onSaved(saved)
     } catch (e) {
@@ -109,16 +112,27 @@ export default function PostFormModal({ date, post, onClose, onSaved, onGone }: 
         </div>
 
         <div className="p-5 space-y-4">
-          <label className="block">
-            <span className="text-sm font-medium">Date</span>
-            <input
-              type="date"
-              required
-              value={postDate}
-              onChange={(e) => setPostDate(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm"
-            />
-          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block">
+              <span className="text-sm font-medium">Date</span>
+              <input
+                type="date"
+                required
+                value={postDate}
+                onChange={(e) => setPostDate(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm"
+              />
+            </label>
+            <label className="block">
+              <span className="text-sm font-medium">Time to post</span>
+              <input
+                type="time"
+                value={postTime}
+                onChange={(e) => setPostTime(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm"
+              />
+            </label>
+          </div>
           <label className="block">
             <span className="text-sm font-medium">Title</span>
             <input
