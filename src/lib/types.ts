@@ -80,6 +80,8 @@ export interface Campaign {
   user_id: string
   dates: string[]
   brief: string
+  hook: string // the opening line the user wants the posts built around
+  takeaway: string // the main point every post must carry
   instructions: string // how the agent should write and design the posts
   post_time: string | null
   image_urls: string[] // uploaded for this plan: backgrounds or inspiration

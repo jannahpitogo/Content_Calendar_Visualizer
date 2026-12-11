@@ -129,7 +129,7 @@ async function pending(uid) {
   const campaigns = await check(
     db
       .from('campaigns')
-      .select('id, dates, brief, instructions, post_time, image_urls, status, trend_report, error, created_at')
+      .select('id, dates, brief, hook, takeaway, instructions, post_time, image_urls, status, trend_report, error, created_at')
       .eq('user_id', uid)
       .in('status', ['researching', 'planning', 'error'])
       .order('created_at'),
@@ -143,8 +143,8 @@ async function pending(uid) {
   const briefs = new Map()
   const campaignInfo = async (id) => {
     if (!briefs.has(id)) {
-      const c = await check(db.from('campaigns').select('brief, instructions, trend_report, image_urls').eq('id', id).eq('user_id', uid).single())
-      briefs.set(id, { campaign_id: id, campaign_brief: c.brief, campaign_instructions: c.instructions, trend_report: c.trend_report?.summary ?? null, uploaded_images: c.image_urls })
+      const c = await check(db.from('campaigns').select('brief, hook, takeaway, instructions, trend_report, image_urls').eq('id', id).eq('user_id', uid).single())
+      briefs.set(id, { campaign_id: id, campaign_brief: c.brief, campaign_hook: c.hook, campaign_takeaway: c.takeaway, campaign_instructions: c.instructions, trend_report: c.trend_report?.summary ?? null, uploaded_images: c.image_urls })
     }
     return briefs.get(id)
   }

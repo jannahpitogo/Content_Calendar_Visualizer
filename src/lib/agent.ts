@@ -84,11 +84,11 @@ async function uploadPlanImages(files: File[]) {
 }
 
 /** Creates a plan for the given dates and starts the research. */
-export async function startCampaign(dates: string[], brief: string, postTime: string | null, images: File[] = [], instructions = ''): Promise<Campaign> {
+export async function startCampaign(dates: string[], brief: string, postTime: string | null, images: File[] = [], instructions = '', hook = '', takeaway = ''): Promise<Campaign> {
   const uploaded = images.length ? await uploadPlanImages(images) : null
   const { data, error, status } = await supabase
     .from('campaigns')
-    .insert({ dates: [...dates].sort(), brief: brief.trim(), instructions: instructions.trim(), post_time: postTime, ...(uploaded ?? {}) })
+    .insert({ dates: [...dates].sort(), brief: brief.trim(), instructions: instructions.trim(), hook: hook.trim(), takeaway: takeaway.trim(), post_time: postTime, ...(uploaded ?? {}) })
     .select()
     .single()
   if (error) {

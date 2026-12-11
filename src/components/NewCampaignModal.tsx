@@ -34,6 +34,8 @@ export default function NewCampaignModal({ onClose, onStarted, onOpenBrand }: Pr
   const [dates, setDates] = useState<string[]>([])
   const [brief, setBrief] = useState('')
   const [instructions, setInstructions] = useState('')
+  const [hook, setHook] = useState('')
+  const [takeaway, setTakeaway] = useState('')
   const [postTime, setPostTime] = useState('18:00')
   const [brandReady, setBrandReady] = useState<boolean | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -71,7 +73,7 @@ export default function NewCampaignModal({ onClose, onStarted, onOpenBrand }: Pr
   }, [])
 
   function close() {
-    if (busy || ((dates.length || brief.trim() || instructions.trim() || images.length) && !confirm('Discard this plan?'))) return
+    if (busy || ((dates.length || brief.trim() || instructions.trim() || hook.trim() || takeaway.trim() || images.length) && !confirm('Discard this plan?'))) return
     onClose()
   }
   useEscape(close)
@@ -95,7 +97,7 @@ export default function NewCampaignModal({ onClose, onStarted, onOpenBrand }: Pr
     setBusy(true)
     setError(null)
     try {
-      onStarted(await startCampaign(dates, brief, postTime || null, images, instructions))
+      onStarted(await startCampaign(dates, brief, postTime || null, images, instructions, hook, takeaway))
     } catch (err) {
       setError(errorMessage(err))
       setBusy(false)
@@ -176,6 +178,34 @@ export default function NewCampaignModal({ onClose, onStarted, onOpenBrand }: Pr
               <p className="mt-2 text-xs text-neutral-500">{dates.map((d) => format(parseISO(d), 'MMM d')).join(' · ')}</p>
             )}
           </div>
+
+          <label className="block">
+            <span className="text-sm font-medium">Hook</span>
+            <span className="block text-xs text-neutral-500">
+              Optional. The opening line or idea that grabs attention. The agent builds the posts around it.
+            </span>
+            <input
+              maxLength={300}
+              value={hook}
+              onChange={(e) => setHook(e.target.value)}
+              placeholder="e.g. Stop scrolling: your caption is costing you reach"
+              className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm"
+            />
+          </label>
+
+          <label className="block">
+            <span className="text-sm font-medium">Main takeaway</span>
+            <span className="block text-xs text-neutral-500">
+              Optional. The one thing people should remember. Every idea, caption and design is based on it.
+            </span>
+            <textarea
+              rows={2}
+              maxLength={1000}
+              value={takeaway}
+              onChange={(e) => setTakeaway(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm resize-y"
+            />
+          </label>
 
           <label className="block">
             <span className="text-sm font-medium">Goals, themes or notes</span>

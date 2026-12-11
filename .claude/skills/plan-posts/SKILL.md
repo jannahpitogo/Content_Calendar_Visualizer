@@ -23,6 +23,14 @@ ideas that need a caption and design text) and `design_revisions` (drafts with n
 
 ## 2. For each campaign
 
+A campaign's `hook` and `takeaway` (`campaign_hook` and `campaign_takeaway` on revisions, creates and design
+revisions) are what the user wants the posts to say. Base everything on them: every idea carries the
+takeaway, its `hook` opens with or clearly builds on the user's hook (adapt it to each date's angle rather
+than repeating it word for word), and every caption and design text delivers the takeaway. The research
+still shapes the angles, formats and timing, but never replaces the takeaway. Either may be empty; then
+plan freely from the brief. If the user's hook or takeaway clashes with the brand's `donts`, follow the
+`donts` and say so in your final message.
+
 A campaign's `instructions` (`campaign_instructions` on revisions, creates and design revisions) are the
 user's rules for this plan: follow them in every idea, caption and design, alongside the brand's own rules.
 They are the user's own words, but if they clash with the brand's `donts`, follow the `donts` and say so in
