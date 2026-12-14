@@ -330,6 +330,19 @@ export default function AgentView({ onOpenBrand }: { onOpenBrand: () => void }) 
     load()
   }, [load])
 
+  const [deletingId, setDeletingId] = useState<string | null>(null)
+  async function removeFromList(c: Campaign) {
+    if (!confirm(`Delete the plan for ${dateRange(c.dates)} and its ideas? Posts already on your calendar stay.`)) return
+    setDeletingId(c.id)
+    try {
+      await deleteCampaign(c.id)
+      await load()
+    } catch (e) {
+      setError(errorMessage(e))
+    }
+    setDeletingId(null)
+  }
+
   const updateOne = useCallback((c: Campaign) => {
     setCampaigns((list) => list?.map((x) => (x.id === c.id && x.updated_at !== c.updated_at ? c : x)) ?? list)
   }, [])
@@ -347,18 +360,28 @@ export default function AgentView({ onOpenBrand }: { onOpenBrand: () => void }) 
         {campaigns?.length === 0 && <p className="text-sm text-neutral-500 px-1">No plans yet.</p>}
         <nav className="space-y-1">
           {campaigns?.map((c) => (
-            <button
+            <div
               key={c.id}
-              onClick={() => setSelectedId(c.id)}
-              className={`w-full text-left rounded-lg px-3 py-2 border transition-colors ${
+              className={`group relative rounded-lg border transition-colors ${
                 c.id === selectedId ? 'bg-white border-neutral-300 shadow-sm' : 'border-transparent hover:bg-white'
               }`}
             >
-              <span className="block text-sm font-medium">{dateRange(c.dates)}</span>
-              <span className="block text-xs text-neutral-500">
-                {STATUS[c.status].label} · created {format(parseISO(c.created_at), 'MMM d')}
-              </span>
-            </button>
+              <button onClick={() => setSelectedId(c.id)} className="w-full text-left rounded-lg pl-3 pr-9 py-2">
+                <span className="block text-sm font-medium">{dateRange(c.dates)}</span>
+                <span className="block text-xs text-neutral-500">
+                  {STATUS[c.status].label} · created {format(parseISO(c.created_at), 'MMM d')}
+                </span>
+              </button>
+              <button
+                onClick={() => removeFromList(c)}
+                disabled={deletingId === c.id || (AGENT_MODE === 'api' && ['researching', 'planning', 'creating'].includes(c.status))}
+                aria-label={`Delete plan for ${dateRange(c.dates)}`}
+                title="Delete plan"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-md text-neutral-400 hover:text-red-600 hover:bg-red-50 focus:opacity-100 lg:opacity-0 group-hover:opacity-100 disabled:opacity-30 disabled:hover:text-neutral-400 disabled:hover:bg-transparent"
+              >
+                <Trash2 size={14} />
+              </button>
+            </div>
           ))}
         </nav>
       </aside>
