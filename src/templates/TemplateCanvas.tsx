@@ -77,8 +77,12 @@ export default function TemplateCanvas({ templateId, fields, kit, slide = 0 }: P
     ...extra,
   })
 
+  // Uploaded backgrounds: slide N uses image N, repeating when there are fewer images than slides
+  const backgrounds = Array.isArray(fields._backgrounds) ? fields._backgrounds : []
+  const background = backgrounds.length ? backgrounds[slide % backgrounds.length] : null
+
   const header = (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 72 }}>
+    <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 72 }}>
       {kit.logo_url ? (
         <img src={kit.logo_url} crossOrigin="anonymous" alt="" style={{ height: 72, maxWidth: 360, objectFit: 'contain' }} />
       ) : (
@@ -207,8 +211,20 @@ export default function TemplateCanvas({ templateId, fields, kit, slide = 0 }: P
 
   return (
     <div style={root}>
+      {background && (
+        <>
+          <img
+            src={background}
+            crossOrigin="anonymous"
+            alt=""
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+          />
+          {/* A wash of the design's own color keeps the text readable on any photo */}
+          <div style={{ position: 'absolute', inset: 0, background: p.bg, opacity: 0.72 }} />
+        </>
+      )}
       {header}
-      {body}
+      <div style={{ position: 'relative', flex: 1, display: 'flex', flexDirection: 'column' }}>{body}</div>
     </div>
   )
 }

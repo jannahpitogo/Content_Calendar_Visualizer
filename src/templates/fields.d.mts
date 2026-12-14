@@ -13,10 +13,11 @@ export interface TemplateSpec {
 }
 
 export type Slide = { heading: string; body: string }
-export type TemplateFields = Record<string, string | string[] | Slide[]> & { _style?: Style }
+export type TemplateFields = Record<string, string | string[] | Slide[]> & { _style?: Style; _backgrounds?: string[] }
 
 export const SPEC: Record<TemplateId, TemplateSpec>
 export const STYLES: Style[]
+export const MAX_BACKGROUNDS: number
 export function cleanFields(templateId: string, raw: unknown): { fields: TemplateFields | null; problems: string[] }
 export function blocking(problems: string[]): string[]
 export function slideCount(templateId: string, fields: TemplateFields | null | undefined): number

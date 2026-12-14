@@ -1,7 +1,8 @@
 import { FunctionsHttpError } from '@supabase/supabase-js'
 import { blocking, cleanFields, fullCaption, MAX_CAPTION, type TemplateFields } from '../templates/fields.mjs'
 import { makeThumbnail } from './thumbnail'
-import { removeFiles, store } from './posts'
+import { stripMetadata } from './metadata'
+import { extensionFor, MAX_FILE_BYTES, removeFiles, store } from './posts'
 import { supabase } from './supabase'
 import type { BrandKit, Campaign, Post } from './types'
 
@@ -52,14 +53,49 @@ export async function listCampaigns(): Promise<Campaign[]> {
   return data as Campaign[]
 }
 
+/** Most images one plan can have */
+export const MAX_PLAN_IMAGES = 8
+
+/** Plan images are pictures the agent can look at and use as backgrounds. */
+export function validatePlanImage(file: File): string | null {
+  if (!file.type.startsWith('image/') || !extensionFor(file.type)) return 'Use JPEG, PNG, GIF, WebP or AVIF images.'
+  if (file.size > MAX_FILE_BYTES) return `${file.name} is larger than 50 MB.`
+  return null
+}
+
+async function uploadPlanImages(files: File[]) {
+  const { data: auth } = await supabase.auth.getSession()
+  if (!auth.session) throw new Error('You are signed out. Sign in again to upload.')
+  const image_paths: string[] = []
+  const image_urls: string[] = []
+  try {
+    for (const file of files) {
+      const problem = validatePlanImage(file)
+      if (problem) throw new Error(problem)
+      const path = `${auth.session.user.id}/${crypto.randomUUID()}.${extensionFor(file.type)}`
+      image_urls.push(await store(path, await stripMetadata(file), file.type))
+      image_paths.push(path)
+    }
+  } catch (e) {
+    await removeFiles(...image_paths)
+    throw e
+  }
+  return { image_urls, image_paths }
+}
+
 /** Creates a plan for the given dates and starts the research. */
-export async function startCampaign(dates: string[], brief: string, postTime: string | null): Promise<Campaign> {
-  const { data, error } = await supabase
+export async function startCampaign(dates: string[], brief: string, postTime: string | null, images: File[] = [], instructions = '', hook = '', takeaway = ''): Promise<Campaign> {
+  const uploaded = images.length ? await uploadPlanImages(images) : null
+  const { data, error, status } = await supabase
     .from('campaigns')
-    .insert({ dates: [...dates].sort(), brief: brief.trim(), post_time: postTime })
+    .insert({ dates: [...dates].sort(), brief: brief.trim(), instructions: instructions.trim(), hook: hook.trim(), takeaway: takeaway.trim(), post_time: postTime, ...(uploaded ?? {}) })
     .select()
     .single()
-  if (error) throw error
+  if (error) {
+    // Only when the database refused it: otherwise the row may exist and point at the files
+    if (uploaded && status >= 400 && status < 500) await removeFiles(...uploaded.image_paths)
+    throw error
+  }
   // In Claude Code mode the plan waits until you run /plan-posts
   if (AGENT_MODE === 'claude-code') return data as Campaign
   try {
@@ -67,6 +103,7 @@ export async function startCampaign(dates: string[], brief: string, postTime: st
   } catch (e) {
     // Nothing ran, so don't leave an empty plan behind
     await supabase.from('campaigns').delete().eq('id', data.id)
+    await removeFiles(...(uploaded?.image_paths ?? []))
     throw e
   }
   return data as Campaign
@@ -79,10 +116,13 @@ export function retryCampaign(campaign: Campaign) {
 
 /** Deletes a plan and the ideas that never made it to the calendar. Posts already on the calendar stay. */
 export async function deleteCampaign(id: string) {
+  const own = await supabase.from('campaigns').select('image_paths').eq('id', id).maybeSingle()
   const ideas = await supabase.from('posts').delete().eq('campaign_id', id).in('status', AGENT_ONLY)
   if (ideas.error) throw ideas.error
   const { error } = await supabase.from('campaigns').delete().eq('id', id)
   if (error) throw error
+  // Approved designs that used these images keep their own rendered copies
+  await removeFiles(...(own.data?.image_paths ?? []))
 }
 
 /** Asks for a new version of an idea. In Claude Code mode the feedback waits for the next /plan-posts. */

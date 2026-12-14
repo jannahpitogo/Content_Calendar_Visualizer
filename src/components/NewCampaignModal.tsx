@@ -12,9 +12,9 @@ import {
   startOfMonth,
   startOfWeek,
 } from 'date-fns'
-import { ChevronLeft, ChevronRight, Sparkles, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ImagePlus, Sparkles, X } from 'lucide-react'
 import { useEscape } from '../hooks/useEscape'
-import { AGENT_COMMAND, AGENT_MODE, startCampaign } from '../lib/agent'
+import { AGENT_COMMAND, AGENT_MODE, MAX_PLAN_IMAGES, startCampaign, validatePlanImage } from '../lib/agent'
 import { getBrandKit } from '../lib/brand'
 import { errorMessage } from '../lib/errors'
 import type { Campaign } from '../lib/types'
@@ -33,10 +33,30 @@ export default function NewCampaignModal({ onClose, onStarted, onOpenBrand }: Pr
   const [month, setMonth] = useState(() => startOfMonth(today))
   const [dates, setDates] = useState<string[]>([])
   const [brief, setBrief] = useState('')
+  const [instructions, setInstructions] = useState('')
+  const [hook, setHook] = useState('')
+  const [takeaway, setTakeaway] = useState('')
   const [postTime, setPostTime] = useState('18:00')
   const [brandReady, setBrandReady] = useState<boolean | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [images, setImages] = useState<File[]>([])
+
+  const previews = useMemo(() => images.map((f) => URL.createObjectURL(f)), [images])
+  useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews])
+
+  function addImages(list: FileList | null) {
+    if (!list) return
+    const next = [...images]
+    for (const f of list) {
+      const problem = validatePlanImage(f)
+      if (problem) return setError(problem)
+      if (next.length >= MAX_PLAN_IMAGES) return setError(`Add at most ${MAX_PLAN_IMAGES} images per plan.`)
+      next.push(f)
+    }
+    setError(null)
+    setImages(next)
+  }
 
   useEffect(() => {
     let active = true
@@ -53,7 +73,7 @@ export default function NewCampaignModal({ onClose, onStarted, onOpenBrand }: Pr
   }, [])
 
   function close() {
-    if (busy || ((dates.length || brief.trim()) && !confirm('Discard this plan?'))) return
+    if (busy || ((dates.length || brief.trim() || instructions.trim() || hook.trim() || takeaway.trim() || images.length) && !confirm('Discard this plan?'))) return
     onClose()
   }
   useEscape(close)
@@ -77,7 +97,7 @@ export default function NewCampaignModal({ onClose, onStarted, onOpenBrand }: Pr
     setBusy(true)
     setError(null)
     try {
-      onStarted(await startCampaign(dates, brief, postTime || null))
+      onStarted(await startCampaign(dates, brief, postTime || null, images, instructions, hook, takeaway))
     } catch (err) {
       setError(errorMessage(err))
       setBusy(false)
@@ -160,6 +180,34 @@ export default function NewCampaignModal({ onClose, onStarted, onOpenBrand }: Pr
           </div>
 
           <label className="block">
+            <span className="text-sm font-medium">Hook</span>
+            <span className="block text-xs text-neutral-500">
+              Optional. The opening line or idea that grabs attention. The agent builds the posts around it.
+            </span>
+            <input
+              maxLength={300}
+              value={hook}
+              onChange={(e) => setHook(e.target.value)}
+              placeholder="e.g. Stop scrolling: your caption is costing you reach"
+              className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm"
+            />
+          </label>
+
+          <label className="block">
+            <span className="text-sm font-medium">Main takeaway</span>
+            <span className="block text-xs text-neutral-500">
+              Optional. The one thing people should remember. Every idea, caption and design is based on it.
+            </span>
+            <textarea
+              rows={2}
+              maxLength={1000}
+              value={takeaway}
+              onChange={(e) => setTakeaway(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm resize-y"
+            />
+          </label>
+
+          <label className="block">
             <span className="text-sm font-medium">Goals, themes or notes</span>
             <span className="block text-xs text-neutral-500">Optional. E.g. “promote the December sale”, “more behind-the-scenes”.</span>
             <textarea
@@ -170,6 +218,60 @@ export default function NewCampaignModal({ onClose, onStarted, onOpenBrand }: Pr
               className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm resize-y"
             />
           </label>
+
+          <label className="block">
+            <span className="text-sm font-medium">Instructions</span>
+            <span className="block text-xs text-neutral-500">
+              Optional. Rules the agent follows for these posts. E.g. “keep captions under 3 lines”, “always end with a question”.
+            </span>
+            <textarea
+              rows={3}
+              maxLength={4000}
+              value={instructions}
+              onChange={(e) => setInstructions(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm resize-y"
+            />
+          </label>
+
+          <div>
+            <span className="text-sm font-medium">
+              Images <span className="text-neutral-500 font-normal">({images.length} of up to {MAX_PLAN_IMAGES})</span>
+            </span>
+            <span className="block text-xs text-neutral-500">
+              Optional. Backgrounds for your carousels and posts, or inspiration. The agent decides which fits each post.
+            </span>
+            <div className="mt-1 flex flex-wrap gap-2">
+              {previews.map((src, i) => (
+                <div key={src} className="relative h-20 w-20 rounded-lg overflow-hidden bg-neutral-100">
+                  <img src={src} alt="" className="h-full w-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => setImages(images.filter((_, j) => j !== i))}
+                    className="absolute top-0.5 right-0.5 rounded-full bg-black/60 p-0.5 text-white hover:bg-black"
+                    aria-label="Remove image"
+                  >
+                    <X size={12} />
+                  </button>
+                </div>
+              ))}
+              {images.length < MAX_PLAN_IMAGES && (
+                <label className="h-20 w-20 flex flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-neutral-300 hover:border-neutral-400 cursor-pointer text-neutral-500">
+                  <ImagePlus size={20} />
+                  <span className="text-[11px]">Add</span>
+                  <input
+                    type="file"
+                    multiple
+                    accept="image/jpeg,image/png,image/gif,image/webp,image/avif"
+                    className="hidden"
+                    onChange={(e) => {
+                      addImages(e.target.files)
+                      e.target.value = ''
+                    }}
+                  />
+                </label>
+              )}
+            </div>
+          </div>
 
           <label className="block">
             <span className="text-sm font-medium">Posting time</span>
