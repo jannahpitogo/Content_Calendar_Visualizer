@@ -12,7 +12,7 @@ import NewPasswordScreen from './components/NewPasswordScreen'
 import ProfileView from './components/ProfileView'
 import { usePosts } from './hooks/usePosts'
 import { useSession } from './hooks/useSession'
-import { AGENT_ONLY } from './lib/agent'
+import { AGENT_ONLY, canUseAgent } from './lib/agent'
 import { useProfile } from './lib/profile'
 import { isConfigured } from './lib/supabase'
 import type { Post } from './lib/types'
@@ -118,15 +118,15 @@ function Workspace({ user }: { user: User }) {
         </div>
       ) : view === 'profile' ? (
         <ProfileView posts={posts} profile={profile} onProfileChange={setProfile} />
-      ) : view === 'agent' ? (
+      ) : view === 'agent' && canUseAgent(user.email) ? (
         <Suspense fallback={<p className="text-sm text-neutral-500">Loading agent…</p>}>
           <AgentView onOpenBrand={() => setView('brand')} />
         </Suspense>
-      ) : (
+      ) : view === 'brand' && canUseAgent(user.email) ? (
         <Suspense fallback={<p className="text-sm text-neutral-500">Loading brand kit…</p>}>
           <BrandKitView />
         </Suspense>
-      )}
+      ) : null}
 
       {form && (
         <PostFormModal
