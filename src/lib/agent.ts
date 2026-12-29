@@ -24,6 +24,16 @@ export interface AgentRun {
  */
 export const AGENT_MODE: 'claude-code' | 'api' = import.meta.env.VITE_AGENT_MODE === 'api' ? 'api' : 'claude-code'
 
+/**
+ * Who may see the Agent and Brand tabs. Set VITE_AGENT_OWNER_EMAIL to limit them to one account;
+ * leave it empty to show them to everyone. This only hides the tabs, the Edge Functions enforce it.
+ */
+const AGENT_OWNER_EMAIL = (import.meta.env.VITE_AGENT_OWNER_EMAIL as string | undefined)?.trim().toLowerCase()
+
+export function canUseAgent(email: string | undefined): boolean {
+  return !AGENT_OWNER_EMAIL || email?.trim().toLowerCase() === AGENT_OWNER_EMAIL
+}
+
 /** The command to run in Claude Code, in Claude Code mode */
 export const AGENT_COMMAND = '/plan-posts'
 

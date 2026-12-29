@@ -4,7 +4,7 @@ import { brandBrief, loadBrandKit, today } from '../_shared/brand.ts'
 import { AgentError, callClaude, failureMessage, sourcesOf, textOf, type Usage } from '../_shared/claude.ts'
 import { cors, inBackground, isUuid, reply } from '../_shared/http.ts'
 import { BusyError, finishRun, startRun } from '../_shared/runs.ts'
-import { admin, callFunction, requireUser } from '../_shared/supabase.ts'
+import { admin, callFunction, isAgentOwner, requireUser } from '../_shared/supabase.ts'
 
 const SYSTEM = `You research Instagram content trends for a small brand or creator.
 Search the web for what is working right now in their niche, then write a short, practical report.
@@ -17,6 +17,7 @@ Deno.serve(async (req) => {
   try {
     const user = await requireUser(req)
     if (!user) return reply(401, { error: 'unauthorized' })
+    if (!isAgentOwner(user)) return reply(403, { error: 'forbidden' })
     const body = await req.json().catch(() => null)
     if (!isUuid(body?.campaign_id)) return reply(400, { error: 'bad_request' })
 

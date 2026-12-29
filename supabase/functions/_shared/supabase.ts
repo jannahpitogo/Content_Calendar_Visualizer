@@ -17,6 +17,15 @@ export async function requireUser(req: Request): Promise<User | null> {
   return error ? null : data.user
 }
 
+/**
+ * Whether this user may run the agent. Set the AGENT_OWNER_EMAIL function secret to limit it to one
+ * account; with no secret set, any signed-in user may.
+ */
+export function isAgentOwner(user: User): boolean {
+  const owner = Deno.env.get('AGENT_OWNER_EMAIL')?.trim().toLowerCase()
+  return !owner || user.email?.trim().toLowerCase() === owner
+}
+
 /** Calls another agent function as the same user. It replies at once and works in the background. */
 export async function callFunction(name: string, authorization: string, body: unknown) {
   const res = await fetch(`${url}/functions/v1/${name}`, {

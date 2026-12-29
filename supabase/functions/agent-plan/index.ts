@@ -5,7 +5,7 @@ import { AgentError, callStructured, failureMessage, type Usage } from '../_shar
 import { cleanConcept, CONCEPT_RULES, type Concept, PLAN_SCHEMA, rejectedIdeas, trendSection } from '../_shared/concepts.ts'
 import { cors, inBackground, isUuid, reply } from '../_shared/http.ts'
 import { BusyError, finishRun, startRun } from '../_shared/runs.ts'
-import { admin, requireUser } from '../_shared/supabase.ts'
+import { admin, isAgentOwner, requireUser } from '../_shared/supabase.ts'
 
 const SYSTEM = `You plan Instagram content for a small brand or creator. You turn trend research into specific post ideas
 that this audience will stop for, save and share. Every idea must be different from the others in the plan.`
@@ -17,6 +17,7 @@ Deno.serve(async (req) => {
   try {
     const user = await requireUser(req)
     if (!user) return reply(401, { error: 'unauthorized' })
+    if (!isAgentOwner(user)) return reply(403, { error: 'forbidden' })
     const body = await req.json().catch(() => null)
     if (!isUuid(body?.campaign_id)) return reply(400, { error: 'bad_request' })
 

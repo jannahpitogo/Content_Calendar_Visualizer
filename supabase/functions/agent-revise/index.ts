@@ -5,7 +5,7 @@ import { AgentError, callStructured, failureMessage, type Usage } from '../_shar
 import { cleanConcept, type Concept, CONCEPT_RULES, CONCEPT_SCHEMA, rejectedIdeas, trendSection } from '../_shared/concepts.ts'
 import { cors, inBackground, isUuid, reply } from '../_shared/http.ts'
 import { BusyError, finishRun, startRun } from '../_shared/runs.ts'
-import { admin, requireUser } from '../_shared/supabase.ts'
+import { admin, isAgentOwner, requireUser } from '../_shared/supabase.ts'
 
 const SYSTEM = `You plan Instagram content for a small brand or creator. You are revising one post idea.
 Follow the brand's latest feedback closely, keep what they liked, and don't repeat versions they turned down.`
@@ -17,6 +17,7 @@ Deno.serve(async (req) => {
   try {
     const user = await requireUser(req)
     if (!user) return reply(401, { error: 'unauthorized' })
+    if (!isAgentOwner(user)) return reply(403, { error: 'forbidden' })
     const body = await req.json().catch(() => null)
     const feedback = typeof body?.feedback === 'string' ? body.feedback.trim() : ''
     if (!isUuid(body?.post_id) || !feedback || feedback.length > 2000) return reply(400, { error: 'bad_request' })

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { CalendarDays, LogOut, Palette, Sparkles, UserSquare } from 'lucide-react'
 import { signOut } from '../hooks/useSession'
+import { canUseAgent } from '../lib/agent'
 import { APP_NAME, Logo } from './Logo'
 
 export type View = 'calendar' | 'profile' | 'agent' | 'brand'
@@ -46,8 +47,8 @@ export default function Layout({ view, onViewChange, user, pending, children }: 
             <nav className="flex gap-1 bg-neutral-100 p-1 rounded-lg">
               {tab('calendar', 'Calendar', CalendarDays)}
               {tab('profile', 'Profile', UserSquare)}
-              {tab('agent', 'Agent', Sparkles, pending)}
-              {tab('brand', 'Brand', Palette)}
+              {canUseAgent(user.email) && tab('agent', 'Agent', Sparkles, pending)}
+              {canUseAgent(user.email) && tab('brand', 'Brand', Palette)}
             </nav>
             <div className="flex items-center gap-2 pl-3 border-l border-neutral-200">
               {photo ? (
