@@ -50,6 +50,8 @@ Deno.serve(async (req) => {
         if (undo.error) console.error('forget_login_attempt failed', undo.error.message)
         return reply(400, { error: 'captcha_failed' })
       }
+      // GoTrue only reports this once the password was correct, so it doesn't reveal whether an account exists
+      if (error?.code === 'email_not_confirmed') return reply(403, { error: 'email_not_confirmed' })
       return rejected()
     }
 

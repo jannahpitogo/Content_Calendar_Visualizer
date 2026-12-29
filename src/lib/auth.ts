@@ -19,7 +19,8 @@ export async function logIn(username: string, password: string, captchaToken?: s
   const { data, error } = await supabase.functions.invoke('login', { body: { username, password, captchaToken } })
   if (error) {
     const status = error instanceof FunctionsHttpError ? (error.context as Response).status : 0
-    if (status === 401) return 'Wrong username or password. New accounts must confirm their email first.'
+    if (status === 401) return 'Wrong username or password.'
+    if (status === 403) return 'Your email isn’t confirmed yet. Click the link in the confirmation email, then log in.'
     if (status === 429) return TRY_LATER
     if (status === 400) return 'The human check failed. Please try again.'
     return FAILED
