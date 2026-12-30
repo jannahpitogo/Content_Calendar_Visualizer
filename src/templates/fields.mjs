@@ -87,3 +87,18 @@ export const parseHashtags = (s) => cleanHashtags(s.split(/[\s,]+/))
 
 /** The caption as it will appear on Instagram: text, a blank line, then the hashtags */
 export const fullCaption = (caption, hashtags) => [caption.trim(), hashtags.join(' ')].filter(Boolean).join('\n\n')
+
+/**
+ * The reverse of fullCaption: a last paragraph made only of hashtags becomes the hashtags. If they can't be
+ * put back exactly (repeats, or more than 30), they stay in the caption so nothing is lost.
+ */
+export function splitCaption(description) {
+  const full = description.trim()
+  const at = full.lastIndexOf('\n\n')
+  const last = at < 0 ? full : full.slice(at + 2)
+  if (/^#[^\s#]+(\s+#[^\s#]+)*$/.test(last)) {
+    const parts = { caption: at < 0 ? '' : full.slice(0, at).trim(), hashtags: cleanHashtags(last.split(/\s+/)) }
+    if (fullCaption(parts.caption, parts.hashtags) === full) return parts
+  }
+  return { caption: full, hashtags: [] }
+}

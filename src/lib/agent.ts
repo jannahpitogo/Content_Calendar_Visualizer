@@ -2,7 +2,7 @@ import { FunctionsHttpError } from '@supabase/supabase-js'
 import { blocking, cleanFields, fullCaption, MAX_CAPTION, type TemplateFields } from '../templates/fields.mjs'
 import { makeThumbnail } from './thumbnail'
 import { stripMetadata } from './metadata'
-import { extensionFor, MAX_FILE_BYTES, removeFiles, store } from './posts'
+import { extensionFor, MAX_FILE_BYTES, removeFiles, store, wasRefused } from './posts'
 import { supabase } from './supabase'
 import type { BrandKit, Campaign, Post } from './types'
 
@@ -25,13 +25,14 @@ export interface AgentRun {
 export const AGENT_MODE: 'claude-code' | 'api' = import.meta.env.VITE_AGENT_MODE === 'api' ? 'api' : 'claude-code'
 
 /**
- * Who may see the Agent and Brand tabs. Set VITE_AGENT_OWNER_EMAIL to limit them to one account;
- * leave it empty to show them to everyone. This only hides the tabs, the Edge Functions enforce it.
+ * Who may see the Agent and Brand tabs. Set VITE_AGENT_OWNER_ID to a Supabase user id to limit them to
+ * one account; leave it empty to show them to everyone. It's an id because VITE_ values are public in the
+ * built site, so an email here would be too. This only hides the tabs, the Edge Functions enforce it.
  */
-const AGENT_OWNER_EMAIL = (import.meta.env.VITE_AGENT_OWNER_EMAIL as string | undefined)?.trim().toLowerCase()
+const AGENT_OWNER_ID = (import.meta.env.VITE_AGENT_OWNER_ID as string | undefined)?.trim().toLowerCase()
 
-export function canUseAgent(email: string | undefined): boolean {
-  return !AGENT_OWNER_EMAIL || email?.trim().toLowerCase() === AGENT_OWNER_EMAIL
+export function canUseAgent(userId: string): boolean {
+  return !AGENT_OWNER_ID || userId === AGENT_OWNER_ID
 }
 
 /** The command to run in Claude Code, in Claude Code mode */
@@ -119,16 +120,43 @@ export async function startCampaign(dates: string[], brief: string, postTime: st
   return data as Campaign
 }
 
+/** The Edge Functions treat a run that is still going after this long as stopped (see _shared/runs.ts) */
+const STALE_MS = 10 * 60_000
+
+export const isStale = (since: string, now: number) => now - new Date(since).getTime() > STALE_MS
+
+/** API mode: the plan says it's being worked on, but the step was cut off before it could report an error */
+export const isStuck = (c: Campaign, now: number) =>
+  AGENT_MODE === 'api' && (c.status === 'researching' || c.status === 'planning') && isStale(c.updated_at, now)
+
 /** Runs the failed step again: research if there's no report yet, otherwise planning. */
 export function retryCampaign(campaign: Campaign) {
   return invoke(campaign.trend_report ? 'agent-plan' : 'agent-research', { campaign_id: campaign.id })
 }
 
-/** Deletes a plan and the ideas that never made it to the calendar. Posts already on the calendar stay. */
+/** How many of a plan's drafts have no images yet. They can only be finished from the plan. */
+export async function countUnfinishedDrafts(id: string): Promise<number> {
+  const { count, error } = await supabase
+    .from('posts')
+    .select('id', { count: 'exact', head: true })
+    .eq('campaign_id', id)
+    .eq('status', 'draft')
+    .is('media_path', null)
+  if (error) throw error
+  return count ?? 0
+}
+
+/**
+ * Deletes a plan, its ideas and its drafts that have no images yet: without the plan they could never be
+ * approved, and their backgrounds are deleted with it. Posts that have images stay on the calendar.
+ */
 export async function deleteCampaign(id: string) {
   const own = await supabase.from('campaigns').select('image_paths').eq('id', id).maybeSingle()
+  if (own.error) throw own.error
   const ideas = await supabase.from('posts').delete().eq('campaign_id', id).in('status', AGENT_ONLY)
   if (ideas.error) throw ideas.error
+  const drafts = await supabase.from('posts').delete().eq('campaign_id', id).eq('status', 'draft').is('media_path', null)
+  if (drafts.error) throw drafts.error
   const { error } = await supabase.from('campaigns').delete().eq('id', id)
   if (error) throw error
   // Approved designs that used these images keep their own rendered copies
@@ -228,6 +256,7 @@ export async function approveDesign(post: Post, kit: BrandKit) {
   const urls: string[] = []
   let thumbPath: string | null = null
   let thumbUrl: string | null = null
+  let mayBeSaved = false // true once the post might point at the new files, so they must be kept
   try {
     for (const [i, image] of images.entries()) {
       const path = `${base}-${i + 1}.jpg`
@@ -239,7 +268,7 @@ export async function approveDesign(post: Post, kit: BrandKit) {
       thumbUrl = await store(`${base}_thumb.jpg`, thumb, 'image/jpeg')
       thumbPath = `${base}_thumb.jpg`
     }
-    const { data, error } = await supabase
+    const { data, error, status } = await supabase
       .from('posts')
       .update({
         status: 'ready',
@@ -255,6 +284,7 @@ export async function approveDesign(post: Post, kit: BrandKit) {
       .eq('status', 'draft')
       .select()
       .maybeSingle()
+    mayBeSaved = error ? !wasRefused(status) : Boolean(data)
     if (error) throw error
     if (!data) throw new Error('This post changed in another tab. Reload to see it.')
     const old = new Set([post.media_path, post.thumb_path, ...(post.slide_paths ?? [])])
@@ -262,7 +292,7 @@ export async function approveDesign(post: Post, kit: BrandKit) {
     await removeFiles(...old)
     return data as Post
   } catch (e) {
-    await removeFiles(...paths, thumbPath)
+    if (!mayBeSaved) await removeFiles(...paths, thumbPath)
     throw e
   }
 }

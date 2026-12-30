@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { format } from 'date-fns'
 import { Plus } from 'lucide-react'
@@ -11,8 +11,9 @@ import PreviewPanel from './components/PreviewPanel'
 import NewPasswordScreen from './components/NewPasswordScreen'
 import ProfileView from './components/ProfileView'
 import { usePosts } from './hooks/usePosts'
-import { useSession } from './hooks/useSession'
+import { signOut, useSession } from './hooks/useSession'
 import { AGENT_ONLY, canUseAgent } from './lib/agent'
+import { getBrandKit } from './lib/brand'
 import { useProfile } from './lib/profile'
 import { isConfigured } from './lib/supabase'
 import type { Post } from './lib/types'
@@ -23,6 +24,17 @@ const BrandKitView = lazy(() => import('./components/BrandKitView'))
 const AgentView = lazy(() => import('./components/AgentView'))
 
 type FormState = { date: string; post: Post | null } | null
+
+function LoadFailed({ what }: { what: string }) {
+  return (
+    <div className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
+      Couldn't load the {what}.{' '}
+      <button onClick={() => window.location.reload()} className="font-semibold underline">
+        Reload
+      </button>
+    </div>
+  )
+}
 
 export default function App() {
   const { session, loading, recovering, finishRecovery } = useSession()
@@ -54,6 +66,31 @@ function Workspace({ user }: { user: User }) {
   const posts = useMemo(() => allPosts.filter((p) => !AGENT_ONLY.includes(p.status)), [allPosts])
   const pending = useMemo(() => allPosts.filter((p) => p.status === 'concept').length, [allPosts])
 
+  const agentAllowed = canUseAgent(user.id)
+
+  // Suggested time for new posts. Read again on returning to the calendar, as it can change in the Brand tab.
+  const [defaultTime, setDefaultTime] = useState('')
+  useEffect(() => {
+    if (!agentAllowed || view !== 'calendar') return
+    let active = true
+    getBrandKit()
+      .then((kit) => active && setDefaultTime(kit?.default_post_time ?? ''))
+      .catch(() => {}) // only a suggestion
+    return () => {
+      active = false
+    }
+  }, [agentAllowed, view])
+
+  const brandDirty = useRef(false)
+  const trackBrandChanges = useCallback((dirty: boolean) => {
+    brandDirty.current = dirty
+  }, [])
+  const mayLeave = () => !brandDirty.current || confirm('Discard your unsaved brand kit changes?')
+
+  function changeView(next: View) {
+    if (next !== view && mayLeave()) setView(next)
+  }
+
   const selected = posts.find((p) => p.id === selectedId) ?? null
 
   // Returning the previous value when nothing moved avoids a needless re-render
@@ -71,7 +108,7 @@ function Workspace({ user }: { user: User }) {
   }
 
   return (
-    <Layout view={view} onViewChange={setView} user={user} pending={pending}>
+    <Layout view={view} onViewChange={changeView} onSignOut={() => mayLeave() && signOut()} user={user} pending={pending}>
       {error && (
         <div className="mb-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
           Couldn't load posts: {error}
@@ -91,14 +128,7 @@ function Workspace({ user }: { user: User }) {
               </button>
             </div>
             <ErrorBoundary
-              fallback={
-                <div className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
-                  Couldn't load the calendar.{' '}
-                  <button onClick={() => window.location.reload()} className="font-semibold underline">
-                    Reload
-                  </button>
-                </div>
-              }
+              fallback={<LoadFailed what="calendar" />}
             >
               <Suspense fallback={<p className="text-sm text-neutral-500">Loading calendar…</p>}>
                 <CalendarView
@@ -118,20 +148,25 @@ function Workspace({ user }: { user: User }) {
         </div>
       ) : view === 'profile' ? (
         <ProfileView posts={posts} profile={profile} onProfileChange={setProfile} />
-      ) : view === 'agent' && canUseAgent(user.email) ? (
-        <Suspense fallback={<p className="text-sm text-neutral-500">Loading agent…</p>}>
-          <AgentView onOpenBrand={() => setView('brand')} />
-        </Suspense>
-      ) : view === 'brand' && canUseAgent(user.email) ? (
-        <Suspense fallback={<p className="text-sm text-neutral-500">Loading brand kit…</p>}>
-          <BrandKitView />
-        </Suspense>
+      ) : view === 'agent' && agentAllowed ? (
+        <ErrorBoundary key="agent" fallback={<LoadFailed what="agent" />}>
+          <Suspense fallback={<p className="text-sm text-neutral-500">Loading agent…</p>}>
+            <AgentView onOpenBrand={() => setView('brand')} />
+          </Suspense>
+        </ErrorBoundary>
+      ) : view === 'brand' && agentAllowed ? (
+        <ErrorBoundary key="brand" fallback={<LoadFailed what="brand kit" />}>
+          <Suspense fallback={<p className="text-sm text-neutral-500">Loading brand kit…</p>}>
+            <BrandKitView onDirtyChange={trackBrandChanges} />
+          </Suspense>
+        </ErrorBoundary>
       ) : null}
 
       {form && (
         <PostFormModal
           key={form.post?.id ?? form.date}
           date={form.date}
+          defaultTime={defaultTime}
           post={form.post}
           onClose={() => setForm(null)}
           onSaved={handleSaved}

@@ -19,7 +19,8 @@ export default function PostFormModal({ date, defaultTime, post, onClose, onSave
   const [title, setTitle] = useState(post?.title ?? '')
   const [description, setDescription] = useState(post?.description ?? '')
   const [postDate, setPostDate] = useState(post?.post_date ?? date)
-  const [postTime, setPostTime] = useState(timeOf(post?.scheduled_at) || (post ? '' : defaultTime ?? ''))
+  const [initialTime] = useState(() => (post ? timeOf(post.scheduled_at) : (defaultTime ?? '')))
+  const [postTime, setPostTime] = useState(initialTime)
   const [file, setFile] = useState<File | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -34,7 +35,7 @@ export default function PostFormModal({ date, defaultTime, post, onClose, onSave
     title !== (post?.title ?? '') ||
     description !== (post?.description ?? '') ||
     postDate !== (post?.post_date ?? date) ||
-    postTime !== (timeOf(post?.scheduled_at) || (post ? '' : defaultTime ?? ''))
+    postTime !== initialTime
 
   function close() {
     if (busy || (dirty && !confirm('Discard your changes?'))) return

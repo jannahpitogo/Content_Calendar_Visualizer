@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { format, parseISO } from 'date-fns'
 import { AlertTriangle, Check, Copy, ExternalLink, Loader2, Plus, RefreshCw, Sparkles, Terminal, Trash2 } from 'lucide-react'
 import { useCampaign } from '../hooks/useCampaign'
-import { AGENT_COMMAND, AGENT_MODE, AGENT_ONLY, awaitingRewrite, deleteCampaign, listCampaigns, retryCampaign, type AgentRun } from '../lib/agent'
+import { AGENT_COMMAND, AGENT_MODE, AGENT_ONLY, awaitingRewrite, countUnfinishedDrafts, deleteCampaign, isStale, isStuck, listCampaigns, retryCampaign, type AgentRun } from '../lib/agent'
 import { getBrandKit } from '../lib/brand'
 import { loadFonts } from '../lib/fonts'
 import { errorMessage } from '../lib/errors'
@@ -31,6 +31,24 @@ function dateRange(dates: string[]) {
   const first = format(parseISO(sorted[0]), 'MMM d')
   const last = format(parseISO(sorted[sorted.length - 1]), 'MMM d')
   return sorted.length === 1 ? first : `${first} – ${last}`
+}
+
+/** Asks before deleting a plan, naming any drafts that go with it. */
+async function confirmDelete(id: string, plan: string) {
+  const drafts = await countUnfinishedDrafts(id)
+  const lost = drafts ? `, its ideas and ${drafts} unapproved ${drafts === 1 ? 'draft' : 'drafts'}` : ' and its ideas'
+  return confirm(`Delete ${plan}${lost}? Posts that already have images stay on your calendar.`)
+}
+
+/** The current time, updated while an API mode step could time out */
+function useNow() {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (AGENT_MODE !== 'api') return
+    const t = setInterval(() => setNow(Date.now()), 15_000)
+    return () => clearInterval(t)
+  }, [])
+  return now
 }
 
 /** Only links to web pages are shown, never other URL schemes */
@@ -109,6 +127,7 @@ function CampaignDetail({ id, onDeleted, onUpdate }: { id: string; onDeleted: ()
       active = false
     }
   }, [])
+  const now = useNow()
   const [section, setSection] = useState<'ideas' | 'posts' | 'trends'>('ideas')
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -116,8 +135,13 @@ function CampaignDetail({ id, onDeleted, onUpdate }: { id: string; onDeleted: ()
   if (error) return <p className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">Couldn’t load this plan: {error}</p>
   if (!campaign) return <p className="text-sm text-neutral-500">Loading plan…</p>
 
-  const stepRun = runs.find((r) => r.status === 'running' && !r.post_id && (r.kind === 'research' || r.kind === 'plan'))
-  const latestRevision = (postId: string) => runs.find((r) => r.post_id === postId && r.kind === 'revise') ?? null
+  const stepRun = runs.find((r) => r.status === 'running' && !isStale(r.created_at, now) && !r.post_id && (r.kind === 'research' || r.kind === 'plan'))
+  const latestRevision = (postId: string): AgentRun | null => {
+    const last = runs.find((r) => r.post_id === postId && r.kind === 'revise')
+    if (last?.status === 'running' && isStale(last.created_at, now)) return { ...last, status: 'error', error: 'It took too long and was stopped.' }
+    return last ?? null
+  }
+  const stuck = !stepRun && isStuck(campaign, now)
   const ideas = posts.filter((p) => AGENT_ONLY.includes(p.status))
   const approved = ideas.filter((p) => p.status === 'concept_approved').length
   const drafts = posts.filter((p) => !AGENT_ONLY.includes(p.status) && p.template_id)
@@ -144,9 +168,10 @@ function CampaignDetail({ id, onDeleted, onUpdate }: { id: string; onDeleted: ()
   }
 
   async function remove() {
-    if (!confirm('Delete this plan and its ideas? Posts already on your calendar stay.')) return
     setBusy(true)
+    setActionError(null)
     try {
+      if (!(await confirmDelete(id, 'this plan'))) return setBusy(false)
       await deleteCampaign(id)
       onDeleted()
     } catch (e) {
@@ -193,10 +218,10 @@ function CampaignDetail({ id, onDeleted, onUpdate }: { id: string; onDeleted: ()
           <CopyCommand />
         </div>
       )}
-      {campaign.status === 'error' && !stepRun && AGENT_MODE === 'api' && (
+      {(campaign.status === 'error' || stuck) && !stepRun && AGENT_MODE === 'api' && (
         <div className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 flex flex-wrap items-center gap-3">
           <AlertTriangle size={16} className="shrink-0" />
-          <span className="flex-1">{campaign.error ?? 'Something went wrong.'}</span>
+          <span className="flex-1">{stuck ? 'The agent took too long and was stopped.' : (campaign.error ?? 'Something went wrong.')}</span>
           <button
             onClick={() => run(() => retryCampaign(campaign))}
             disabled={busy}
@@ -330,13 +355,15 @@ export default function AgentView({ onOpenBrand }: { onOpenBrand: () => void }) 
     load()
   }, [load])
 
+  const now = useNow()
   const [deletingId, setDeletingId] = useState<string | null>(null)
   async function removeFromList(c: Campaign) {
-    if (!confirm(`Delete the plan for ${dateRange(c.dates)} and its ideas? Posts already on your calendar stay.`)) return
     setDeletingId(c.id)
     try {
-      await deleteCampaign(c.id)
-      await load()
+      if (await confirmDelete(c.id, `the plan for ${dateRange(c.dates)}`)) {
+        await deleteCampaign(c.id)
+        await load()
+      }
     } catch (e) {
       setError(errorMessage(e))
     }
@@ -374,7 +401,7 @@ export default function AgentView({ onOpenBrand }: { onOpenBrand: () => void }) 
               </button>
               <button
                 onClick={() => removeFromList(c)}
-                disabled={deletingId === c.id || (AGENT_MODE === 'api' && ['researching', 'planning', 'creating'].includes(c.status))}
+                disabled={deletingId === c.id || (AGENT_MODE === 'api' && ['researching', 'planning', 'creating'].includes(c.status) && !isStuck(c, now))}
                 aria-label={`Delete plan for ${dateRange(c.dates)}`}
                 title="Delete plan"
                 className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-md text-neutral-400 hover:text-red-600 hover:bg-red-50 focus:opacity-100 lg:opacity-0 group-hover:opacity-100 disabled:opacity-30 disabled:hover:text-neutral-400 disabled:hover:bg-transparent"

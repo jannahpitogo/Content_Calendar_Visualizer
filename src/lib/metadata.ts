@@ -146,19 +146,49 @@ function webp(b: Bytes): Bytes[] | null {
   return [start, ...chunks]
 }
 
-const CLEANERS: Record<string, (b: Bytes) => Bytes[] | null> = {
-  'image/jpeg': jpeg,
-  'image/png': png,
-  'image/webp': webp,
+/** Picks the cleaner from the file's contents: its name and type can be wrong. */
+function cleanerFor(b: Bytes) {
+  if (b[0] === 0xff && b[1] === 0xd8) return jpeg
+  if (textAt(b, 0, 4) === '\x89PNG') return png
+  if (textAt(b, 0, 4) === 'RIFF' && textAt(b, 8, 4) === 'WEBP') return webp
+  return null
 }
 
-/** Returns a copy without metadata. Other types, and files that can't be read, are returned unchanged. */
-export async function stripMetadata(file: Blob): Promise<Blob> {
-  if (!Object.hasOwn(CLEANERS, file.type)) return file
+/** Draws the image again, which keeps only the pixels. Null if the browser can't open it. */
+async function redraw(file: Blob): Promise<Blob | null> {
   try {
-    const parts = CLEANERS[file.type](new Uint8Array(await file.arrayBuffer()))
-    return parts ? new Blob(parts, { type: file.type }) : file
+    const image = await createImageBitmap(file)
+    const canvas = document.createElement('canvas')
+    canvas.width = image.width
+    canvas.height = image.height
+    canvas.getContext('2d')!.drawImage(image, 0, 0)
+    image.close()
+    return await new Promise((resolve) => canvas.toBlob(resolve, file.type, 0.92))
   } catch {
-    return file
+    return null
   }
+}
+
+const CLEANED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+
+/**
+ * Returns a copy without metadata. An image that can't be cleaned directly is drawn again, and if that
+ * fails too this throws, so a photo's location is never uploaded unnoticed. GIF, AVIF and video files
+ * are returned unchanged.
+ */
+export async function stripMetadata(file: Blob): Promise<Blob> {
+  if (!file.type.startsWith('image/')) return file
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  const clean = cleanerFor(bytes)
+  if (!clean && !CLEANED_TYPES.includes(file.type)) return file
+  let parts: Bytes[] | null = null
+  try {
+    parts = clean?.(bytes) ?? null
+  } catch {
+    // Damaged file: drawn again below
+  }
+  if (parts) return new Blob(parts, { type: file.type })
+  const redrawn = await redraw(file)
+  if (!redrawn) throw new Error('This image looks damaged, so its location details can’t be removed. Save it as a new JPEG or PNG and try again.')
+  return redrawn
 }

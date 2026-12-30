@@ -87,7 +87,7 @@ Files live in the `media` bucket at `<user id>/<random uuid>.<ext>`, with thumbn
 - **Posts:** row-level security limits every operation to the owner. Signed-out visitors have no table access.
 - **Files:** only the owner can list, upload, replace or delete files in their folder. The bucket is public, so **anyone with a file's exact URL can view it**.
 - **Uploads:** 50 MB and an allowed list of image and video types, enforced by the bucket. The browser check in `lib/posts.ts` only gives earlier feedback.
-- **Image metadata:** location and camera details are stripped from JPEG, PNG and WebP in the browser; GIF, AVIF and video files are uploaded as they are.
+- **Image metadata:** location and camera details are stripped from JPEG, PNG and WebP in the browser, and an image that can't be cleaned is refused; GIF, AVIF and video files are uploaded as they are.
 - **Keys:** the app uses the publishable (anon) key, which is safe to ship. Never put a secret or service-role key in a `VITE_` variable.
 
 The allowed types are listed in both `src/lib/posts.ts` and `supabase/`. Change them together.

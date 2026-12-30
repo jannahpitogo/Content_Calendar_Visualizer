@@ -34,6 +34,7 @@ export function signInWithGoogle() {
   })
 }
 
+/** Signs out this device only. Unlike the default, this also works offline. */
 export function signOut() {
-  return supabase.auth.signOut()
+  return supabase.auth.signOut({ scope: 'local' })
 }

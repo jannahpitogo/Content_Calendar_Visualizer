@@ -74,7 +74,7 @@ const fromDraft = (d: Draft): BrandKit => ({
   default_hashtags: parseHashtags(d.default_hashtags),
 })
 
-export default function BrandKitView() {
+export default function BrandKitView({ onDirtyChange }: { onDirtyChange: (dirty: boolean) => void }) {
   const [saved, setSaved] = useState<Draft | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [logo, setLogo] = useState<File | null>(null)
@@ -112,6 +112,12 @@ export default function BrandKitView() {
   }, [headingFont, bodyFont])
 
   const dirty = Boolean(logo) || removeLogo || JSON.stringify(draft) !== JSON.stringify(saved)
+
+  // The app asks before switching tabs with unsaved changes
+  useEffect(() => {
+    onDirtyChange(dirty)
+    return () => onDirtyChange(false)
+  }, [dirty, onDirtyChange])
 
   // Warn before leaving the page with unsaved changes
   useEffect(() => {
@@ -278,7 +284,7 @@ export default function BrandKitView() {
             </Field>
             <div className="grid sm:grid-cols-2 gap-4">
               <Field label="Usual posting time" hint="Filled in when you start a new plan">
-                <input type="time" value={draft.default_post_time} onChange={(e) => set('default_post_time', e.target.value)} className={input} />
+                <input type="time" required value={draft.default_post_time} onChange={(e) => set('default_post_time', e.target.value)} className={input} />
               </Field>
               <Field label="Time zone">
                 <select value={draft.time_zone} onChange={(e) => set('time_zone', e.target.value)} className={input}>
