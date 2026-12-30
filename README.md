@@ -15,7 +15,7 @@ Built with React, TypeScript, Vite, Tailwind CSS, FullCalendar and Supabase. See
 ### 1. Database
 In the Supabase SQL Editor:
 
-- **New project:** run `supabase/schema.sql`, then `supabase/migrations/006_username_auth.sql`, `007_captcha_attempts.sql`, `008_agent.sql`, `009_agent_runs.sql`, `010_agent_service_role.sql` and `011_post_slides.sql`. Skip the other migrations.
+- **New project:** run `supabase/schema.sql`, then every file in `supabase/migrations/` from `006` to `014`, in order. Skip `002` to `005`.
 - **Existing project:** run the files in `supabase/migrations/` that you haven't run yet, in order.
 
 | Migration | What it does |
@@ -30,6 +30,9 @@ In the Supabase SQL Editor:
 | `009_agent_runs.sql` | Stops the same agent step from running twice at once |
 | `010_agent_service_role.sql` | Lets the agent functions read and write the agent tables |
 | `011_post_slides.sql` | Stores every image of a carousel post |
+| `012_campaign_images.sql` | Lets a plan have uploaded images. Required to create plans. |
+| `013_campaign_instructions.sql` | Adds instructions to a plan. Required to create plans. |
+| `014_campaign_hook_takeaway.sql` | Adds a hook and main takeaway to a plan. Required to create plans. |
 
 If your project had posts before sign-in existed, run `002`, sign in once, then run the `update ... where user_id is null` statement at the bottom of that file with your email. Then continue with `003` onwards.
 
@@ -68,8 +71,9 @@ This is the default. The app saves the plan, and you run `/plan-posts` in Claude
    AGENT_USER_EMAIL=<the email you sign in to the app with>
    ```
    The secret key can read and change everything in your project, so keep this file private. The script only touches the data of `AGENT_USER_EMAIL`.
-3. In the app, fill in the **Brand** tab, then **Agent → New plan**.
-4. Open Claude Code in this folder and run `/plan-posts`. Run it again after you give input on ideas.
+3. To show the **Agent** and **Brand** tabs only to your account, set `VITE_AGENT_OWNER_ID` to your **User UID** (Supabase → **Authentication → Users**) in `.env` and on your host. Use the ID, not your email: `VITE_` values are public in the built site.
+4. In the app, fill in the **Brand** tab, then **Agent → New plan**.
+5. Open Claude Code in this folder and run `/plan-posts`. Run it again after you give input on ideas.
 
 ### 5. AI agent with the Claude API (automatic, needs API credit)
 Set `VITE_AGENT_MODE=api` in `.env`, then:
@@ -112,7 +116,7 @@ Use the publishable (anon) key, never the secret or service-role key.
 - **Calendar:** click a date to create a post with a title, caption and image or video. Click a post to preview it; use **Edit** to change or delete it.
 - **Uploads:** JPEG, PNG, GIF, WebP or AVIF images, or MP4, M4V, WebM or MOV videos, up to 50 MB. Location and camera details are removed from JPEG, PNG and WebP images before upload, but **not from GIF, AVIF or video files**.
 - **Profile:** a 3-column grid, newest first. Click a tile to open the post. Name and photo start from your Google account; **Edit profile** overrides them in this browser only.
-- **Sign out** with the icon in the top-right corner.
+- **Sign out** with the icon in the top-right corner. It signs out this device only.
 
 > Files are in a public bucket: anyone with a file's exact URL can view it. Only the owner can see their posts, list their files, or upload, change or delete them.
 

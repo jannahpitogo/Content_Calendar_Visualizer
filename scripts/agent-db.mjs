@@ -20,6 +20,7 @@
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
+import { Temporal } from 'temporal-polyfill'
 import { blocking, cleanFields, cleanHashtags, fullCaption, MAX_CAPTION, SPEC } from '../src/templates/fields.mjs'
 
 for (const file of ['.env', '.env.agent.local']) if (existsSync(file)) process.loadEnvFile(file)
@@ -89,6 +90,20 @@ function today(timeZone) {
     return new Intl.DateTimeFormat('en-GB', { dateStyle: 'full', timeZone }).format(new Date())
   } catch {
     return new Intl.DateTimeFormat('en-GB', { dateStyle: 'full', timeZone: 'UTC' }).format(new Date())
+  }
+}
+
+/** The plan's posting time on a post's date, in the brand's time zone, or null if the plan has none. */
+async function plannedTime(uid, post) {
+  if (!post.campaign_id) return null
+  const campaign = await check(db.from('campaigns').select('post_time').eq('id', post.campaign_id).eq('user_id', uid).maybeSingle())
+  if (!campaign?.post_time) return null
+  const kit = await check(db.from('brand_kits').select('time_zone').eq('user_id', uid).maybeSingle())
+  const local = Temporal.PlainDateTime.from(`${post.post_date}T${campaign.post_time}`)
+  try {
+    return local.toZonedDateTime(kit?.time_zone ?? 'UTC').toInstant().toString()
+  } catch {
+    return local.toZonedDateTime('UTC').toInstant().toString()
   }
 }
 
@@ -331,7 +346,7 @@ async function saveRevision(uid, postId, file) {
 async function saveDraft(uid, postId, file) {
   if (!UUID.test(postId ?? '')) fail('Give a post id.')
   const post = await check(
-    db.from('posts').select('id, status, template_id, campaign_id').eq('id', postId).eq('user_id', uid).maybeSingle(),
+    db.from('posts').select('id, status, post_date, template_id, campaign_id').eq('id', postId).eq('user_id', uid).maybeSingle(),
   )
   if (!post) fail('No such post for this user.')
   if (!['concept_approved', 'draft'].includes(post.status)) fail(`This post is "${post.status}", so it was left as is.`)
@@ -371,10 +386,12 @@ async function saveDraft(uid, postId, file) {
       }),
     )
   }
+  // Set once, when the idea becomes a draft, so a time you change or clear later is kept
+  const time = post.status === 'concept_approved' ? { scheduled_at: await plannedTime(uid, post) } : {}
   await check(
     db
       .from('posts')
-      .update({ status: 'draft', caption, hashtags, alt_text: altText, template_fields: fields, description })
+      .update({ status: 'draft', caption, hashtags, alt_text: altText, template_fields: fields, description, ...time })
       .eq('id', post.id)
       .eq('user_id', uid)
       .eq('status', post.status),

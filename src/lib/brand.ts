@@ -1,5 +1,5 @@
 import { stripMetadata } from './metadata'
-import { extensionFor, removeFiles, store } from './posts'
+import { extensionFor, removeFiles, store, wasRefused } from './posts'
 import { supabase } from './supabase'
 import type { BrandColors, BrandKit } from './types'
 
@@ -87,13 +87,14 @@ export async function saveBrandKit(kit: BrandKit, logo?: File | null, removeLogo
     next = { ...next, logo_url: null, logo_path: null }
   }
 
-  const { data, error } = await supabase
+  const { data, error, status } = await supabase
     .from('brand_kits')
     .upsert({ user_id: userId, ...next, updated_at: new Date().toISOString() })
     .select(COLUMNS)
     .single()
   if (error) {
-    if (uploaded) await removeFiles(uploaded)
+    // Only when the database refused it: otherwise the kit may be saved and point at the new logo
+    if (uploaded && wasRefused(status)) await removeFiles(uploaded)
     throw error
   }
   if ((uploaded || removeLogo) && oldPath && oldPath !== next.logo_path) await removeFiles(oldPath)

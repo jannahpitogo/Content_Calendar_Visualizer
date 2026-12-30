@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { CalendarDays, LogOut, Palette, Sparkles, UserSquare } from 'lucide-react'
-import { signOut } from '../hooks/useSession'
 import { canUseAgent } from '../lib/agent'
 import { APP_NAME, Logo } from './Logo'
 
@@ -10,13 +9,14 @@ export type View = 'calendar' | 'profile' | 'agent' | 'brand'
 interface Props {
   view: View
   onViewChange: (v: View) => void
+  onSignOut: () => void
   user: User
   /** Agent ideas waiting for a decision */
   pending: number
   children: ReactNode
 }
 
-export default function Layout({ view, onViewChange, user, pending, children }: Props) {
+export default function Layout({ view, onViewChange, onSignOut, user, pending, children }: Props) {
   const tab = (v: View, label: string, Icon: typeof CalendarDays, badge = 0) => (
     <button
       onClick={() => onViewChange(v)}
@@ -47,8 +47,8 @@ export default function Layout({ view, onViewChange, user, pending, children }: 
             <nav className="flex gap-1 bg-neutral-100 p-1 rounded-lg">
               {tab('calendar', 'Calendar', CalendarDays)}
               {tab('profile', 'Profile', UserSquare)}
-              {canUseAgent(user.email) && tab('agent', 'Agent', Sparkles, pending)}
-              {canUseAgent(user.email) && tab('brand', 'Brand', Palette)}
+              {canUseAgent(user.id) && tab('agent', 'Agent', Sparkles, pending)}
+              {canUseAgent(user.id) && tab('brand', 'Brand', Palette)}
             </nav>
             <div className="flex items-center gap-2 pl-3 border-l border-neutral-200">
               {photo ? (
@@ -56,7 +56,7 @@ export default function Layout({ view, onViewChange, user, pending, children }: 
               ) : null}
               <span className="hidden md:inline text-sm text-neutral-600 max-w-[180px] truncate">{user.email}</span>
               <button
-                onClick={() => signOut()}
+                onClick={onSignOut}
                 title="Sign out"
                 className="p-2 rounded-md text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100"
               >

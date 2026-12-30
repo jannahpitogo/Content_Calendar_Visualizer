@@ -20,7 +20,8 @@ function readRedirectError() {
   return 'Sign-in failed. Please try again.'
 }
 
-export const redirectError = readRedirectError()
+/** Cleared at sign-in, so an old message doesn't come back after signing out */
+export let redirectError = readRedirectError()
 
 // PKCE keeps session tokens out of the address bar and browser history
 export const supabase = createClient(url || 'http://localhost', key || 'missing-key', {
@@ -52,6 +53,7 @@ function setRecoveringUser(id: string | null) {
 }
 
 supabase.auth.onAuthStateChange((event, session) => {
+  if (session) redirectError = null
   if (event === 'PASSWORD_RECOVERY') setRecoveringUser(session?.user.id ?? null)
   if (event === 'SIGNED_OUT') setRecoveringUser(null)
 })

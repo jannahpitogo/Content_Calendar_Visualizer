@@ -26,3 +26,4 @@ export const MAX_CAPTION: number
 export function cleanHashtags(tags: unknown[]): string[]
 export function parseHashtags(s: string): string[]
 export function fullCaption(caption: string, hashtags: string[]): string
+export function splitCaption(description: string): { caption: string; hashtags: string[] }

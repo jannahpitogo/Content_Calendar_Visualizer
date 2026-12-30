@@ -1,4 +1,4 @@
--- Fresh setup (new Supabase project): run this, then migrations/006, 007 and 008.
+-- Fresh setup (new Supabase project): run this, then migrations/006 to 014 in order.
 -- Existing projects: run the files in migrations/ instead.
 
 create table if not exists public.posts (

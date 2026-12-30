@@ -2,6 +2,7 @@ import { stripMetadata } from './metadata'
 import { supabase, MEDIA_BUCKET } from './supabase'
 import { makeThumbnail } from './thumbnail'
 import type { MediaType, Post, PostInput } from './types'
+import { splitCaption } from '../templates/fields.mjs'
 
 export const MAX_FILE_BYTES = 50 * 1024 * 1024
 
@@ -115,7 +116,7 @@ export async function listPosts(): Promise<Post[]> {
  * True only if the database turned the write down. After a lost connection or a server error the
  * row may have been saved and point at the new files, so they must be kept.
  */
-const wasRefused = (status: number) => status >= 400 && status < 500
+export const wasRefused = (status: number) => status >= 400 && status < 500
 
 export async function createPost(input: PostInput): Promise<Post> {
   const media = input.file ? await uploadFile(input.file) : null
@@ -154,6 +155,8 @@ export async function updatePost(existing: Post, input: PostInput): Promise<Post
     .update({
       title: input.title,
       description: input.description || null,
+      // Agent posts also keep the caption and hashtags apart; the Agent tab edits those
+      ...(existing.caption !== null ? splitCaption(input.description) : {}),
       post_date: input.post_date,
       scheduled_at: toScheduledAt(input.post_date, input.post_time),
       // A new file replaces every image, including an agent carousel's slides
