@@ -98,12 +98,12 @@ export default function PostFormModal({ date, defaultTime, post, onClose, onSave
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
       onMouseDown={(e) => e.target === e.currentTarget && close()}
     >
       <form
         onSubmit={submit}
-        className="bg-white rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl"
+        className="bg-card rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl"
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-neutral-200">
           <h2 className="font-semibold">{post ? 'Edit post' : 'New post'}</h2>
@@ -196,7 +196,7 @@ export default function PostFormModal({ date, defaultTime, post, onClose, onSave
             </label>
           </div>
 
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && <p className="text-sm text-red-400">{error}</p>}
         </div>
 
         <div className="flex items-center gap-2 px-5 py-4 border-t border-neutral-200">
@@ -205,7 +205,7 @@ export default function PostFormModal({ date, defaultTime, post, onClose, onSave
               type="button"
               onClick={remove}
               disabled={busy}
-              className="flex items-center gap-1.5 text-sm text-red-600 hover:text-red-700 disabled:opacity-50"
+              className="flex items-center gap-1.5 text-sm text-red-400 hover:text-red-300 disabled:opacity-50"
             >
               <Trash2 size={16} /> Delete
             </button>
@@ -221,7 +221,7 @@ export default function PostFormModal({ date, defaultTime, post, onClose, onSave
           <button
             type="submit"
             disabled={busy}
-            className="px-4 py-2 text-sm rounded-lg bg-neutral-900 text-white hover:bg-neutral-700 disabled:opacity-50"
+            className="px-4 py-2 text-sm rounded-lg bg-sun text-ink hover:bg-sun/85 disabled:opacity-50"
           >
             {busy ? 'Saving…' : post ? 'Save changes' : 'Create post'}
           </button>

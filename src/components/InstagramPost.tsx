@@ -13,7 +13,7 @@ export default function InstagramPost({ post, profile }: { post: Post; profile: 
   // Agent designs are 4:5 portrait, like most Instagram feed posts; uploads (even on an agent post) keep the square crop
   const portrait = slides.length > 0
   return (
-    <article className="bg-white border border-neutral-200 rounded-lg overflow-hidden w-full max-w-[470px] mx-auto">
+    <article className="bg-card border border-neutral-200 rounded-lg overflow-hidden w-full max-w-[470px] mx-auto">
       <header className="flex items-center gap-3 px-3 py-2.5">
         <Avatar profile={profile} size={32} />
         <span className="text-sm font-semibold flex-1 truncate">{profile.username}</span>
@@ -25,12 +25,12 @@ export default function InstagramPost({ post, profile }: { post: Post; profile: 
           <>
             <img src={slides[shown]} alt={post.alt_text ?? post.title} className="w-full h-full object-cover" />
             {shown > 0 && (
-              <button onClick={() => setIndex(shown - 1)} className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-1 shadow" aria-label="Previous slide">
+              <button onClick={() => setIndex(shown - 1)} className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-white/90 text-ink p-1 shadow" aria-label="Previous slide">
                 <ChevronLeft size={16} />
               </button>
             )}
             {shown < slides.length - 1 && (
-              <button onClick={() => setIndex(shown + 1)} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-1 shadow" aria-label="Next slide">
+              <button onClick={() => setIndex(shown + 1)} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-white/90 text-ink p-1 shadow" aria-label="Next slide">
                 <ChevronRight size={16} />
               </button>
             )}

@@ -12,7 +12,7 @@ const STYLE_NAMES: Record<Style, string> = { light: 'Light', bold: 'Bold', dark:
 const input = 'w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm'
 
 function Counter({ value, max }: { value: string; max: number }) {
-  return <span className={`text-[11px] ${value.length > max ? 'text-red-600' : 'text-neutral-400'}`}>{value.length}/{max}</span>
+  return <span className={`text-[11px] ${value.length > max ? 'text-red-400' : 'text-neutral-400'}`}>{value.length}/{max}</span>
 }
 
 /** One template field, edited according to its spec */
@@ -55,7 +55,7 @@ function FieldEditor({ name, spec, value, onChange }: { name: string; spec: Fiel
               type="button"
               onClick={() => onChange(slides.filter((_, j) => j !== i))}
               disabled={slides.length <= spec.min}
-              className="p-1 text-neutral-400 hover:text-red-600 disabled:opacity-30"
+              className="p-1 text-neutral-400 hover:text-red-400 disabled:opacity-30"
               aria-label="Remove slide"
             >
               <Trash2 size={14} />
@@ -65,7 +65,7 @@ function FieldEditor({ name, spec, value, onChange }: { name: string; spec: Fiel
         </div>
       ))}
       {slides.length < spec.max && (
-        <button type="button" onClick={() => onChange([...slides, { heading: '', body: '' }])} className="flex items-center gap-1 text-xs text-blue-600">
+        <button type="button" onClick={() => onChange([...slides, { heading: '', body: '' }])} className="flex items-center gap-1 text-xs text-mint">
           <Plus size={12} /> Add slide
         </button>
       )}
@@ -138,7 +138,7 @@ export default function DesignCard({ post, kit, awaitingRewrite, onChanged }: Pr
   }
 
   return (
-    <article className="bg-white rounded-xl border border-neutral-200 p-4 grid md:grid-cols-[minmax(0,320px)_1fr] gap-5">
+    <article className="bg-card rounded-xl border border-neutral-200 p-4 grid md:grid-cols-[minmax(0,320px)_1fr] gap-5">
       <div className="space-y-2">
         <TemplatePreview templateId={templateId} fields={fields} kit={kit} slide={shownSlide} />
         {slides > 1 && (
@@ -160,7 +160,7 @@ export default function DesignCard({ post, kit, awaitingRewrite, onChanged }: Pr
               <button
                 key={s}
                 onClick={() => setFields({ ...fields, _style: s })}
-                className={`px-3 py-1 text-xs rounded-full border ${fields._style === s ? 'bg-neutral-900 text-white border-neutral-900' : 'border-neutral-300 hover:bg-neutral-50'}`}
+                className={`px-3 py-1 text-xs rounded-full border ${fields._style === s ? 'bg-sun text-ink border-sun' : 'border-neutral-300 hover:bg-neutral-100'}`}
               >
                 {STYLE_NAMES[s]}
               </button>
@@ -172,13 +172,13 @@ export default function DesignCard({ post, kit, awaitingRewrite, onChanged }: Pr
       <div className="min-w-0 space-y-3">
         <header className="flex flex-wrap items-center gap-2">
           <span className="font-semibold">{format(parseISO(post.post_date), 'EEE, MMM d')}</span>
-          <span className="text-xs rounded-full bg-brand-100 text-brand-700 px-2 py-0.5 font-medium">{spec?.name ?? templateId}</span>
-          {post.status === 'ready' && <span className="text-xs rounded-full bg-emerald-100 text-emerald-700 px-2 py-0.5 font-medium">Ready to post</span>}
+          <span className="text-xs rounded-full bg-lilac/15 text-lilac px-2 py-0.5 font-medium">{spec?.name ?? templateId}</span>
+          {post.status === 'ready' && <span className="text-xs rounded-full bg-mint/15 text-mint px-2 py-0.5 font-medium">Ready to post</span>}
           <span className="text-sm text-neutral-500 truncate">{post.title}</span>
         </header>
 
         {awaitingRewrite && post.status === 'draft' && (
-          <p className="rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-brand-900">
+          <p className="rounded-lg border border-lilac/40 bg-lilac/10 px-3 py-2 text-sm text-lilac">
             Feedback saved. Run <code className="font-mono font-semibold">{AGENT_COMMAND}</code> in Claude Code to rewrite this post.
           </p>
         )}
@@ -188,7 +188,7 @@ export default function DesignCard({ post, kit, awaitingRewrite, onChanged }: Pr
             <label className="block">
               <span className="flex justify-between text-xs font-medium text-neutral-600">
                 Caption
-                <span className={`text-[11px] ${captionLength > MAX_CAPTION ? 'text-red-600' : 'text-neutral-400'}`}>
+                <span className={`text-[11px] ${captionLength > MAX_CAPTION ? 'text-red-400' : 'text-neutral-400'}`}>
                   {captionLength}/{MAX_CAPTION} with hashtags
                 </span>
               </span>
@@ -231,14 +231,14 @@ export default function DesignCard({ post, kit, awaitingRewrite, onChanged }: Pr
               <button onClick={() => setGiving(false)} className="px-3 py-1.5 text-sm rounded-lg hover:bg-neutral-100">
                 Cancel
               </button>
-              <button onClick={sendFeedback} disabled={!feedback.trim() || busy !== null} className="px-3 py-1.5 text-sm rounded-lg bg-neutral-900 text-white disabled:opacity-50">
+              <button onClick={sendFeedback} disabled={!feedback.trim() || busy !== null} className="px-3 py-1.5 text-sm rounded-lg bg-sun text-ink disabled:opacity-50">
                 Send to agent
               </button>
             </div>
           </div>
         )}
 
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <p className="text-sm text-red-400">{error}</p>}
 
         <footer className="flex flex-wrap items-center gap-2 pt-1">
           {editable && !giving && (
@@ -246,7 +246,7 @@ export default function DesignCard({ post, kit, awaitingRewrite, onChanged }: Pr
               <button
                 onClick={approve}
                 disabled={busy !== null}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50"
+                className="flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-lg bg-mint text-ink hover:bg-mint/85 disabled:opacity-50"
               >
                 {busy === 'approve' ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
                 {busy === 'approve' ? 'Creating images…' : 'Approve'}
@@ -255,7 +255,7 @@ export default function DesignCard({ post, kit, awaitingRewrite, onChanged }: Pr
                 <button
                   onClick={() => act('save', () => saveDraft(post, edits()))}
                   disabled={busy !== null}
-                  className="px-3 py-1.5 text-sm rounded-lg border border-neutral-300 hover:bg-neutral-50 disabled:opacity-50"
+                  className="px-3 py-1.5 text-sm rounded-lg border border-neutral-300 hover:bg-neutral-100 disabled:opacity-50"
                 >
                   {busy === 'save' ? 'Saving…' : 'Save changes'}
                 </button>
@@ -265,7 +265,7 @@ export default function DesignCard({ post, kit, awaitingRewrite, onChanged }: Pr
                   onClick={() => setGiving(true)}
                   disabled={busy !== null || dirty}
                   title={dirty ? 'Save or undo your edits first' : undefined}
-                  className="ml-auto flex items-center gap-1 px-3 py-1.5 text-sm rounded-lg border border-neutral-300 hover:bg-neutral-50 disabled:opacity-50"
+                  className="ml-auto flex items-center gap-1 px-3 py-1.5 text-sm rounded-lg border border-neutral-300 hover:bg-neutral-100 disabled:opacity-50"
                 >
                   <MessageSquare size={14} /> Give input
                 </button>

@@ -105,8 +105,8 @@ export default function NewCampaignModal({ onClose, onStarted, onOpenBrand }: Pr
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onMouseDown={(e) => e.target === e.currentTarget && close()}>
-      <form onSubmit={submit} className="bg-white rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl">
+    <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onMouseDown={(e) => e.target === e.currentTarget && close()}>
+      <form onSubmit={submit} className="bg-card rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl">
         <div className="flex items-center justify-between px-5 py-4 border-b border-neutral-200">
           <h2 className="font-semibold">New plan</h2>
           <button type="button" onClick={close} disabled={busy} className="text-neutral-500 hover:text-neutral-900">
@@ -116,7 +116,7 @@ export default function NewCampaignModal({ onClose, onStarted, onOpenBrand }: Pr
 
         <div className="p-5 space-y-4">
           {brandReady === false && (
-            <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <div className="rounded-lg border border-sun/40 bg-sun/10 px-4 py-3 text-sm text-sun">
               The agent needs your brand kit first: at least your niche.{' '}
               <button type="button" onClick={onOpenBrand} className="font-semibold underline">
                 Open Brand
@@ -161,7 +161,7 @@ export default function NewCampaignModal({ onClose, onStarted, onOpenBrand }: Pr
                     onClick={() => toggle(day)}
                     className={`h-9 rounded-md text-sm transition-colors ${
                       picked
-                        ? 'bg-brand-600 text-white font-semibold'
+                        ? 'bg-lilac text-ink font-semibold'
                         : past
                           ? 'text-neutral-300'
                           : isSameMonth(day, month)
@@ -284,7 +284,7 @@ export default function NewCampaignModal({ onClose, onStarted, onOpenBrand }: Pr
               ? `After you start the plan, run ${AGENT_COMMAND} in Claude Code to do the work. It uses your Claude subscription.`
               : 'It takes a minute or two, and each plan uses your Anthropic API credit.'}
           </p>
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && <p className="text-sm text-red-400">{error}</p>}
         </div>
 
         <div className="flex justify-end gap-2 px-5 py-4 border-t border-neutral-200">
@@ -294,7 +294,7 @@ export default function NewCampaignModal({ onClose, onStarted, onOpenBrand }: Pr
           <button
             type="submit"
             disabled={busy || !dates.length || brandReady !== true}
-            className="flex items-center gap-1.5 px-4 py-2 text-sm rounded-lg bg-neutral-900 text-white hover:bg-neutral-700 disabled:opacity-50"
+            className="flex items-center gap-1.5 px-4 py-2 text-sm rounded-lg bg-sun text-ink hover:bg-sun/85 disabled:opacity-50"
           >
             <Sparkles size={16} /> {busy ? 'Starting…' : 'Start plan'}
           </button>

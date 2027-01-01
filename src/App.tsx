@@ -28,7 +28,7 @@ type FormState = { date: string; post: Post | null } | null
 
 function LoadFailed({ what }: { what: string }) {
   return (
-    <div className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
+    <div className="rounded-lg border border-red-400/40 bg-red-400/10 px-4 py-3 text-sm text-red-300">
       Couldn't load the {what}.{' '}
       <button onClick={() => window.location.reload()} className="font-semibold underline">
         Reload
@@ -42,7 +42,7 @@ export default function App() {
 
   if (!isConfigured) {
     return (
-      <div className="m-6 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+      <div className="m-6 rounded-lg border border-sun/40 bg-sun/10 px-4 py-3 text-sm text-sun">
         Supabase isn't configured. Copy <code>.env.example</code> to <code>.env</code>, add your project URL and anon key,
         then restart the dev server.
       </div>
@@ -105,7 +105,7 @@ function Workspace({ user }: { user: User }) {
   return (
     <Layout view={view} onViewChange={changeView} onSignOut={() => mayLeave() && signOut()} user={user} pending={pending}>
       {error && (
-        <div className="mb-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div className="mb-4 rounded-lg border border-red-400/40 bg-red-400/10 px-4 py-3 text-sm text-red-300">
           Couldn't load posts: {error}
         </div>
       )}
@@ -114,10 +114,11 @@ function Workspace({ user }: { user: User }) {
       {view === 'calendar' ? (
         <div className="flex flex-col lg:flex-row gap-4 sm:gap-6">
           <div className="lg:w-[70%] min-w-0">
-            <div className="flex justify-end mb-3">
+            <div className="flex items-center justify-between gap-3 mb-4">
+              <h2 className="text-2xl sm:text-3xl">Calendar 🗓️</h2>
               <button
                 onClick={() => setForm({ date: format(new Date(), 'yyyy-MM-dd'), post: null })}
-                className="flex items-center gap-1.5 px-4 py-2 text-sm rounded-lg bg-neutral-900 text-white hover:bg-neutral-700"
+                className="flex items-center gap-1.5 px-4 py-2 text-sm rounded-lg bg-sun text-ink hover:bg-sun/85"
               >
                 <Plus size={16} /> Add post manually
               </button>

@@ -57,16 +57,16 @@ export default function ConceptCard({ post, run, awaitingRewrite, onChanged }: P
 
   const tone =
     post.status === 'concept_approved'
-      ? 'border-emerald-300 bg-emerald-50/40'
+      ? 'border-mint/60 bg-mint/5'
       : post.status === 'rejected'
         ? 'border-neutral-200 opacity-60'
         : 'border-neutral-200'
 
   return (
-    <article className={`relative bg-white rounded-xl border p-4 flex flex-col gap-3 ${tone}`}>
+    <article className={`relative bg-card rounded-xl border p-4 flex flex-col gap-3 ${tone}`}>
       <header className="flex items-center justify-between gap-2 text-xs">
         <span className="font-semibold text-neutral-700">{format(parseISO(post.post_date), 'EEE, MMM d')}</span>
-        <span className="rounded-full bg-brand-100 text-brand-700 px-2 py-0.5 font-medium">
+        <span className="rounded-full bg-lilac/15 text-lilac px-2 py-0.5 font-medium">
           {SPEC[concept.template as TemplateId]?.name ?? concept.template}
         </span>
       </header>
@@ -79,7 +79,7 @@ export default function ConceptCard({ post, run, awaitingRewrite, onChanged }: P
       </div>
 
       {revising && (
-        <div className="absolute inset-0 rounded-xl bg-white/85 flex items-center justify-center gap-2 px-4 text-center text-sm text-neutral-600">
+        <div className="absolute inset-0 rounded-xl bg-card/90 flex items-center justify-center gap-2 px-4 text-center text-sm text-neutral-600">
           {awaitingRewrite ? (
             <span>
               Feedback saved. Run <code className="font-mono font-semibold text-neutral-900">{AGENT_COMMAND}</code> in Claude Code to rewrite this idea.
@@ -92,7 +92,7 @@ export default function ConceptCard({ post, run, awaitingRewrite, onChanged }: P
         </div>
       )}
       {run?.status === 'error' && !revising && post.status === 'concept' && (
-        <p className="text-xs text-red-600">Last revision failed: {run.error}</p>
+        <p className="text-xs text-red-400">Last revision failed: {run.error}</p>
       )}
 
       {giving && (
@@ -113,7 +113,7 @@ export default function ConceptCard({ post, run, awaitingRewrite, onChanged }: P
             <button
               onClick={sendFeedback}
               disabled={busy || !feedback.trim()}
-              className="px-3 py-1.5 text-sm rounded-lg bg-neutral-900 text-white hover:bg-neutral-700 disabled:opacity-50"
+              className="px-3 py-1.5 text-sm rounded-lg bg-sun text-ink hover:bg-sun/85 disabled:opacity-50"
             >
               Rewrite idea
             </button>
@@ -121,12 +121,12 @@ export default function ConceptCard({ post, run, awaitingRewrite, onChanged }: P
         </div>
       )}
 
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p className="text-xs text-red-400">{error}</p>}
 
       <footer className="mt-auto flex flex-wrap items-center gap-2 pt-1">
         {decided ? (
           <>
-            <span className={`text-sm font-medium ${post.status === 'concept_approved' ? 'text-emerald-700' : 'text-neutral-500'}`}>
+            <span className={`text-sm font-medium ${post.status === 'concept_approved' ? 'text-mint' : 'text-neutral-500'}`}>
               {post.status === 'concept_approved' ? 'Approved' : 'Rejected'}
             </span>
             <button
@@ -143,21 +143,21 @@ export default function ConceptCard({ post, run, awaitingRewrite, onChanged }: P
               <button
                 onClick={() => act(() => setConceptStatus(post.id, 'concept_approved'))}
                 disabled={busy || revising}
-                className="flex items-center gap-1 px-3 py-1.5 text-sm rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50"
+                className="flex items-center gap-1 px-3 py-1.5 text-sm rounded-lg bg-mint text-ink hover:bg-mint/85 disabled:opacity-50"
               >
                 <Check size={14} /> Approve
               </button>
               <button
                 onClick={() => setGiving(true)}
                 disabled={busy || revising}
-                className="flex items-center gap-1 px-3 py-1.5 text-sm rounded-lg border border-neutral-300 hover:bg-neutral-50 disabled:opacity-50"
+                className="flex items-center gap-1 px-3 py-1.5 text-sm rounded-lg border border-neutral-300 hover:bg-neutral-100 disabled:opacity-50"
               >
                 <MessageSquare size={14} /> Give input
               </button>
               <button
                 onClick={() => act(() => setConceptStatus(post.id, 'rejected'))}
                 disabled={busy || revising}
-                className="ml-auto flex items-center gap-1 text-sm text-neutral-500 hover:text-red-600 disabled:opacity-50"
+                className="ml-auto flex items-center gap-1 text-sm text-neutral-500 hover:text-red-400 disabled:opacity-50"
               >
                 <X size={14} /> Reject
               </button>

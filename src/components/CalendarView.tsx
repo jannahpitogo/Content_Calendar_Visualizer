@@ -24,6 +24,14 @@ interface Props {
   onPostClick: (post: Post) => void
 }
 
+/** What a post holds decides its colour on the calendar */
+const KINDS = {
+  image: { label: 'Image', color: 'var(--color-lilac)' },
+  video: { label: 'Video', color: 'var(--color-peach)' },
+  none: { label: 'No media yet', color: 'var(--color-mint)' },
+}
+const kindOf = (p: Post): keyof typeof KINDS => (p.media_url ? (p.media_type ?? 'image') : 'none')
+
 function EventContent({ info }: { info: EventDisplayInfo }) {
   const post = info.event.extendedProps.post as Post
   return (
@@ -47,14 +55,14 @@ export default function CalendarView({ initialPosition, onPositionChange, posts,
         title: p.title,
         start: p.post_date,
         allDay: true,
-        color: p.id === selectedId ? '#121310' : '#5e9bd9',
+        color: p.id === selectedId ? '#ffffff' : KINDS[kindOf(p)].color,
         extendedProps: { post: p },
       })),
     [posts, selectedId],
   )
 
   return (
-    <div className="bg-white rounded-xl border border-neutral-200 p-4 h-full">
+    <div className="bg-card rounded-xl border border-neutral-200 p-4 h-full">
       <FullCalendar
         plugins={[classicThemePlugin, dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin]}
         initialView={initialPosition?.view ?? 'dayGridMonth'}
@@ -84,6 +92,13 @@ export default function CalendarView({ initialPosition, onPositionChange, posts,
         }}
         eventContent={(info) => <EventContent info={info} />}
       />
+      <ul className="mt-3 flex flex-wrap gap-4 text-xs text-neutral-500">
+        {Object.values(KINDS).map((k) => (
+          <li key={k.label} className="flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-sm" style={{ background: k.color }} /> {k.label}
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }
