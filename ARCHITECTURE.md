@@ -87,6 +87,7 @@ Files live in the `media` bucket at `<user id>/<random uuid>.<ext>`, with thumbn
 - **Posts:** row-level security limits every operation to the owner. Signed-out visitors have no table access.
 - **Files:** only the owner can list, upload, replace or delete files in their folder. The bucket is public, so **anyone with a file's exact URL can view it**.
 - **Uploads:** 50 MB and an allowed list of image and video types, enforced by the bucket. The browser check in `lib/posts.ts` only gives earlier feedback.
+- **Storage limit:** a trigger on `storage.objects` caps each account's uploads at 200 MB, or its `storage_limits` row. It covers every way of uploading; the app only explains it.
 - **Image metadata:** location and camera details are stripped from images and videos in the browser, and a file that can't be cleaned is refused. WebM videos are uploaded as they are.
 - **Keys:** the app uses the publishable (anon) key, which is safe to ship. Never put a secret or service-role key in a `VITE_` variable.
 

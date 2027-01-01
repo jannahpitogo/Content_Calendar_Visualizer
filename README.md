@@ -15,7 +15,7 @@ Built with React, TypeScript, Vite, Tailwind CSS, FullCalendar and Supabase. See
 ### 1. Database
 In the Supabase SQL Editor:
 
-- **New project:** run `supabase/schema.sql`, then every file in `supabase/migrations/` from `006` to `014`, in order. Skip `002` to `005`.
+- **New project:** run `supabase/schema.sql`, then every file in `supabase/migrations/` from `006` to `015`, in order. Skip `002` to `005`.
 - **Existing project:** run the files in `supabase/migrations/` that you haven't run yet, in order.
 
 | Migration | What it does |
@@ -33,6 +33,7 @@ In the Supabase SQL Editor:
 | `012_campaign_images.sql` | Lets a plan have uploaded images. Required to create plans. |
 | `013_campaign_instructions.sql` | Adds instructions to a plan. Required to create plans. |
 | `014_campaign_hook_takeaway.sql` | Adds a hook and main takeaway to a plan. Required to create plans. |
+| `015_storage_limit.sql` | Limits each account to 200 MB of uploads in total. The file shows how to give one account more. |
 
 If your project had posts before sign-in existed, run `002`, sign in once, then run the `update ... where user_id is null` statement at the bottom of that file with your email. Then continue with `003` onwards.
 
@@ -120,7 +121,7 @@ Use the publishable (anon) key, never the secret or service-role key.
 - **Accounts:** register with a username, email and password, confirm the email, then log in with the username (or the email) and password. Or continue with Google.
 - **Forgot password:** enter your email, then open the link in the same browser.
 - **Calendar:** click a date to create a post with a title, caption and image or video. Click a post to preview it; use **Edit** to change or delete it.
-- **Uploads:** JPEG, PNG, GIF, WebP or AVIF images, or MP4, M4V, WebM or MOV videos, up to 50 MB. Location and camera details are removed before upload, along with any subtitle or sensor tracks in a video. **WebM videos are the exception** and are uploaded as they are.
+- **Uploads:** JPEG, PNG, GIF, WebP or AVIF images, or MP4, M4V, WebM or MOV videos, up to 50 MB each and 200 MB per account. Location and camera details are removed before upload, along with any subtitle or sensor tracks in a video. **WebM videos are the exception** and are uploaded as they are.
 - **Profile:** a 3-column grid, newest first. Click a tile to open the post. Name and photo start from your Google account; **Edit profile** overrides them in this browser only.
 - **Sign out** with the icon in the top-right corner. It signs out this device only.
 
