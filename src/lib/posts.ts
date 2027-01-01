@@ -35,7 +35,20 @@ export function validateFile(file: File): string | null {
 // File names are random and never reused, so browsers can cache them for a year
 const CACHE_SECONDS = '31536000'
 
+const megabytes = (bytes: number) => Math.max(1, Math.round(bytes / 1e6))
+
+/** Explains a full account before uploading. The database enforces the limit, so a failed check is ignored. */
+async function checkSpace(size: number) {
+  const { data } = await supabase.rpc('my_storage').maybeSingle<{ used_bytes: number; max_bytes: number }>()
+  if (!data || data.used_bytes + size <= data.max_bytes) return
+  const free = Math.max(0, Math.floor((data.max_bytes - data.used_bytes) / 1e6))
+  throw new Error(
+    `There isn’t enough space: this needs ${megabytes(size)} MB and you have ${free} of your ${megabytes(data.max_bytes)} MB left. Delete some posts with images or videos to free up space.`,
+  )
+}
+
 export async function store(path: string, body: Blob, contentType: string) {
+  await checkSpace(body.size)
   const bucket = supabase.storage.from(MEDIA_BUCKET)
   const { error } = await bucket.upload(path, body, { contentType, cacheControl: CACHE_SECONDS })
   if (error) throw error
