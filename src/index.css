@@ -1,35 +1,60 @@
 @import "tailwindcss";
 
-/* Theme: Chinese Black #121310, Carolina Blue #5E9BD9, Bright Gray #E8EEF6 */
+/*
+ * Dark "media kit" theme: near-black page, charcoal cards, and four pastel accents that carry `ink` text.
+ * The neutral scale runs from dark to light: 50 is the page, 100 to 300 are fills and borders, 400 and up is text.
+ */
 @theme {
-  --color-neutral-50: #f4f7fb;
-  --color-neutral-100: #e8eef6;
-  --color-neutral-200: #d8e0ec;
-  --color-neutral-300: #c2cddd;
-  --color-neutral-400: #8e9aad;
-  --color-neutral-500: #657185;
-  --color-neutral-600: #4a5567;
-  --color-neutral-700: #333b48;
-  --color-neutral-800: #1e2229;
-  --color-neutral-900: #121310;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-display: "Montserrat", "Inter", system-ui, sans-serif;
 
-  --color-brand-50: #eef4fb;
-  --color-brand-100: #e8eef6;
-  --color-brand-200: #cfe0f3;
-  --color-brand-300: #a9c8ea;
-  --color-brand-400: #7fb0e1;
-  --color-brand-500: #5e9bd9;
-  --color-brand-600: #3f7fc2;
-  --color-brand-700: #2f639b;
-  --color-brand-800: #274f7a;
-  --color-brand-900: #1f3a58;
+  --color-ink: #191919;
+  --color-card: #252525;
+  --color-sun: #fdde90;
+  --color-mint: #98edaa;
+  --color-lilac: #bf91fa;
+  --color-peach: #f9b091;
+
+  --color-neutral-50: #191919;
+  --color-neutral-100: #333333;
+  --color-neutral-200: #383838;
+  --color-neutral-300: #4d4d4d;
+  --color-neutral-400: #999999;
+  --color-neutral-500: #adadad;
+  --color-neutral-600: #c4c4c4;
+  --color-neutral-700: #dadada;
+  --color-neutral-800: #ebebeb;
+  --color-neutral-900: #ffffff;
 }
 
 html, body, #root { height: 100%; }
+html { color-scheme: dark; } /* native date pickers, menus and scrollbars */
 body { @apply bg-neutral-50 text-neutral-900 antialiased; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 700; }
 
-/* FullCalendar tweaks */
+/* FullCalendar */
 .fc-event-thumb { width: 18px; height: 18px; object-fit: cover; border-radius: 3px; flex-shrink: 0; }
+#root {
+  --fc-classic-background: var(--color-card);
+  --fc-classic-foreground: #fff;
+  --fc-classic-muted-foreground: var(--color-neutral-500);
+  --fc-classic-faint-foreground: var(--color-neutral-400);
+  --fc-classic-faint: #ffffff0a;
+  --fc-classic-muted: #ffffff14;
+  --fc-classic-strong: #ffffff24;
+  --fc-classic-border: var(--color-neutral-200);
+  --fc-classic-strong-border: var(--color-neutral-300);
+  --fc-classic-today: rgb(253 222 144 / 0.14);
+  --fc-classic-highlight: rgb(191 145 250 / 0.2);
+  --fc-classic-now: var(--color-peach);
+  --fc-classic-event-contrast: var(--color-ink);
+  --fc-classic-button: var(--color-neutral-100);
+  --fc-classic-button-border: var(--color-neutral-100);
+  --fc-classic-button-strong: var(--color-neutral-300);
+  --fc-classic-button-strong-border: var(--color-neutral-300);
+  --fc-classic-button-outline: rgb(253 222 144 / 0.5);
+  --fc-classic-button-foreground: #fff;
+}
 
 /* Buttons: smooth hover, instant press feedback, no tap delay or flash */
 button,
@@ -54,7 +79,7 @@ button:not(:disabled):hover,
 [role="button"]:hover,
 .fc-button:not(:disabled):hover {
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px -4px rgb(18 19 16 / 0.25);
+  box-shadow: 0 4px 12px -4px rgb(0 0 0 / 0.5);
 }
 
 button:not(:disabled):active,
@@ -74,7 +99,7 @@ button:disabled { cursor: not-allowed; }
 button:focus-visible,
 [role="button"]:focus-visible,
 a[href]:focus-visible {
-  outline: 2px solid var(--color-brand-500);
+  outline: 2px solid var(--color-sun);
   outline-offset: 2px;
 }
 

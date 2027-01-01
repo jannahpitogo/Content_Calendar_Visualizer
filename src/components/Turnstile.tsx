@@ -27,6 +27,7 @@ export default function Turnstile({ onToken }: { onToken: (token: string) => voi
       if (cancelled || !box.current || !window.turnstile) return
       id = window.turnstile.render(box.current, {
         sitekey: TURNSTILE_KEY,
+        theme: 'dark',
         callback: onToken,
         'expired-callback': () => onToken(''),
       })
@@ -58,7 +59,7 @@ export default function Turnstile({ onToken }: { onToken: (token: string) => voi
     <>
       <div ref={box} className="flex justify-center" />
       {failed && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-red-400">
           Couldn’t load the human check. Turn off any content blocker, then reload the page.
         </p>
       )}

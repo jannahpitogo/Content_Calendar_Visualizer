@@ -95,7 +95,7 @@ export default function LoginScreen() {
 
   return (
     <AuthCard subtitle={TEXT[mode].subtitle}>
-      {notice && <p role="status" className="text-sm text-green-700">{notice}</p>}
+      {notice && <p role="status" className="text-sm text-mint">{notice}</p>}
       <form onSubmit={submit} className="space-y-3">
         {mode === 'login' && (
           <Field
@@ -137,7 +137,7 @@ export default function LoginScreen() {
           />
         )}
         {TURNSTILE_KEY && <Turnstile key={`${mode}-${attempt}`} onToken={setCaptcha} />}
-        {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+        {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
         <button disabled={busy || Boolean(TURNSTILE_KEY && !captcha)} className={primaryButton}>
           {busy ? 'Please wait…' : TEXT[mode].submit}
         </button>
@@ -157,7 +157,7 @@ export default function LoginScreen() {
       <button
         onClick={google}
         disabled={busy}
-        className="w-full flex items-center justify-center gap-3 border border-neutral-300 rounded-lg py-2.5 text-sm font-medium hover:bg-neutral-50 disabled:opacity-50"
+        className="w-full flex items-center justify-center gap-3 border border-neutral-300 rounded-lg py-2.5 text-sm font-medium hover:bg-neutral-100 disabled:opacity-50"
       >
         <GoogleIcon /> Continue with Google
       </button>

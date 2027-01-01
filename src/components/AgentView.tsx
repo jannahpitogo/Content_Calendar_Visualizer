@@ -13,13 +13,13 @@ import DesignCard from './DesignCard'
 import NewCampaignModal from './NewCampaignModal'
 
 const STATUS: Record<CampaignStatus, { label: string; className: string }> = {
-  researching: { label: 'Researching', className: 'bg-sky-100 text-sky-700' },
-  planning: { label: 'Planning', className: 'bg-sky-100 text-sky-700' },
-  concepts_ready: { label: 'Ideas ready', className: 'bg-brand-100 text-brand-700' },
-  creating: { label: 'Creating', className: 'bg-sky-100 text-sky-700' },
-  review: { label: 'Review posts', className: 'bg-brand-100 text-brand-700' },
-  done: { label: 'Done', className: 'bg-emerald-100 text-emerald-700' },
-  error: { label: 'Needs attention', className: 'bg-red-100 text-red-700' },
+  researching: { label: 'Researching', className: 'bg-peach/15 text-peach' },
+  planning: { label: 'Planning', className: 'bg-peach/15 text-peach' },
+  concepts_ready: { label: 'Ideas ready', className: 'bg-lilac/15 text-lilac' },
+  creating: { label: 'Creating', className: 'bg-peach/15 text-peach' },
+  review: { label: 'Review posts', className: 'bg-lilac/15 text-lilac' },
+  done: { label: 'Done', className: 'bg-mint/15 text-mint' },
+  error: { label: 'Needs attention', className: 'bg-red-400/20 text-red-300' },
 }
 
 // Claude Opus 5.5 list prices per million tokens; check current pricing if these look off
@@ -64,7 +64,7 @@ function Working({ run }: { run: AgentRun }) {
   const minutes = (now - new Date(run.created_at).getTime()) / 60000
   const label = run.kind === 'research' ? 'Researching trends on the web…' : 'Planning one idea per date…'
   return (
-    <div className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900 flex items-center gap-2">
+    <div className="rounded-xl border border-peach/40 bg-peach/10 px-4 py-3 text-sm text-peach flex items-center gap-2">
       <Loader2 size={16} className="animate-spin shrink-0" />
       <span>
         {label}
@@ -87,7 +87,7 @@ function CopyCommand() {
           })
           .catch(() => {})
       }}
-      className="inline-flex items-center gap-1.5 rounded-md bg-neutral-900 text-white px-2.5 py-1 font-mono text-xs hover:bg-neutral-700"
+      className="inline-flex items-center gap-1.5 rounded-md bg-sun text-ink px-2.5 py-1 font-mono text-xs hover:bg-neutral-700"
     >
       {AGENT_COMMAND} {copied ? <Check size={12} /> : <Copy size={12} />}
     </button>
@@ -97,7 +97,7 @@ function CopyCommand() {
 /** Claude Code mode: the plan or some feedback is waiting for the next /plan-posts */
 function WaitingForClaudeCode({ what }: { what: string }) {
   return (
-    <div className="rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-900 flex flex-wrap items-center gap-3">
+    <div className="rounded-xl border border-lilac/40 bg-lilac/10 px-4 py-3 text-sm text-lilac flex flex-wrap items-center gap-3">
       <Terminal size={16} className="shrink-0" />
       <span className="flex-1">
         {what} Open Claude Code in this project and run the command. This page updates by itself.
@@ -137,7 +137,7 @@ function CampaignDetail({ id, onDeleted, onUpdate }: { id: string; onDeleted: ()
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
 
-  if (error) return <p className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">Couldn’t load this plan: {error}</p>
+  if (error) return <p className="rounded-lg border border-red-400/40 bg-red-400/10 px-4 py-3 text-sm text-red-300">Couldn’t load this plan: {error}</p>
   if (!campaign) return <p className="text-sm text-neutral-500">Loading plan…</p>
 
   const stepRun = runs.find((r) => r.status === 'running' && !isStale(r.created_at, now) && !r.post_id && (r.kind === 'research' || r.kind === 'plan'))
@@ -190,7 +190,7 @@ function CampaignDetail({ id, onDeleted, onUpdate }: { id: string; onDeleted: ()
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-lg font-semibold">{dateRange(campaign.dates)}</h2>
+            <h2 className="text-2xl">{dateRange(campaign.dates)}</h2>
             <span className={`text-xs font-medium rounded-full px-2 py-0.5 ${STATUS[campaign.status].className}`}>{STATUS[campaign.status].label}</span>
           </div>
           <p className="text-sm text-neutral-500">
@@ -200,7 +200,7 @@ function CampaignDetail({ id, onDeleted, onUpdate }: { id: string; onDeleted: ()
           </p>
           {campaign.brief && <p className="mt-1 text-sm text-neutral-700 whitespace-pre-wrap">{campaign.brief}</p>}
         </div>
-        <button onClick={remove} disabled={busy || Boolean(stepRun)} className="flex items-center gap-1.5 text-sm text-neutral-500 hover:text-red-600 disabled:opacity-40">
+        <button onClick={remove} disabled={busy || Boolean(stepRun)} className="flex items-center gap-1.5 text-sm text-neutral-500 hover:text-red-400 disabled:opacity-40">
           <Trash2 size={14} /> Delete plan
         </button>
       </div>
@@ -217,26 +217,26 @@ function CampaignDetail({ id, onDeleted, onUpdate }: { id: string; onDeleted: ()
       )}
 
       {campaign.status === 'error' && !stepRun && AGENT_MODE === 'claude-code' && (
-        <div className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 flex flex-wrap items-center gap-3">
+        <div className="rounded-xl border border-red-400/40 bg-red-400/10 px-4 py-3 text-sm text-red-300 flex flex-wrap items-center gap-3">
           <AlertTriangle size={16} className="shrink-0" />
           <span className="flex-1">{campaign.error ?? 'Something went wrong.'} Run the command in Claude Code to try again.</span>
           <CopyCommand />
         </div>
       )}
       {(campaign.status === 'error' || stuck) && !stepRun && AGENT_MODE === 'api' && (
-        <div className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 flex flex-wrap items-center gap-3">
+        <div className="rounded-xl border border-red-400/40 bg-red-400/10 px-4 py-3 text-sm text-red-300 flex flex-wrap items-center gap-3">
           <AlertTriangle size={16} className="shrink-0" />
           <span className="flex-1">{stuck ? 'The agent took too long and was stopped.' : (campaign.error ?? 'Something went wrong.')}</span>
           <button
             onClick={() => run(() => retryCampaign(campaign))}
             disabled={busy}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-400 text-ink hover:bg-red-300 disabled:opacity-50"
           >
             <RefreshCw size={14} /> Try again
           </button>
         </div>
       )}
-      {actionError && <p className="text-sm text-red-600">{actionError}</p>}
+      {actionError && <p className="text-sm text-red-400">{actionError}</p>}
 
       {tabs.length > 1 && (
         <div className="flex gap-1 border-b border-neutral-200 overflow-x-auto" role="tablist">
@@ -247,7 +247,7 @@ function CampaignDetail({ id, onDeleted, onUpdate }: { id: string; onDeleted: ()
               aria-selected={active === key}
               onClick={() => key !== active && mayLeave() && setSection(key)}
               className={`px-4 py-2 text-sm font-medium whitespace-nowrap -mb-px border-b-2 ${
-                active === key ? 'border-brand-500 text-neutral-900' : 'border-transparent text-neutral-500 hover:text-neutral-900'
+                active === key ? 'border-sun text-neutral-900' : 'border-transparent text-neutral-500 hover:text-neutral-900'
               }`}
             >
               {label}
@@ -257,7 +257,7 @@ function CampaignDetail({ id, onDeleted, onUpdate }: { id: string; onDeleted: ()
       )}
 
       {active === 'trends' && report?.summary && (
-        <div className="bg-white rounded-xl border border-neutral-200 p-4 space-y-3">
+        <div className="bg-card rounded-xl border border-neutral-200 p-4 space-y-3">
           <p className="text-sm text-neutral-700 whitespace-pre-wrap">{report.summary}</p>
           {Boolean(report.sources?.length) && (
             <div>
@@ -265,7 +265,7 @@ function CampaignDetail({ id, onDeleted, onUpdate }: { id: string; onDeleted: ()
               <ul className="space-y-1">
                 {report.sources!.filter((s) => isWebUrl(s.url)).map((s) => (
                   <li key={s.url}>
-                    <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-sm text-blue-600 hover:underline inline-flex items-center gap-1">
+                    <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-sm text-mint hover:underline inline-flex items-center gap-1">
                       {s.title || s.url} <ExternalLink size={12} />
                     </a>
                   </li>
@@ -304,7 +304,7 @@ function CampaignDetail({ id, onDeleted, onUpdate }: { id: string; onDeleted: ()
         />
       )}
       {active === 'ideas' && approved > 0 && AGENT_MODE === 'api' && (
-        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p className="rounded-xl border border-sun/40 bg-sun/10 px-4 py-3 text-sm text-sun">
           Creating designs automatically isn't built for API mode yet. Switch to Claude Code mode to continue.
         </p>
       )}
@@ -331,7 +331,7 @@ function CampaignDetail({ id, onDeleted, onUpdate }: { id: string; onDeleted: ()
               ))}
             </div>
           ) : kitProblem ? (
-            <p role="alert" className="text-sm text-red-600">
+            <p role="alert" className="text-sm text-red-400">
               {kitProblem}{' '}
               <button
                 onClick={() => {
@@ -397,18 +397,18 @@ export default function AgentView({ onOpenBrand }: { onOpenBrand: () => void }) 
       <aside className="space-y-3">
         <button
           onClick={() => setCreating(true)}
-          className="w-full flex items-center justify-center gap-1.5 px-4 py-2 text-sm rounded-lg bg-neutral-900 text-white hover:bg-neutral-700"
+          className="w-full flex items-center justify-center gap-1.5 px-4 py-2 text-sm rounded-lg bg-sun text-ink hover:bg-sun/85"
         >
           <Plus size={16} /> New plan
         </button>
-        {error && <p className="text-sm text-red-600">Couldn’t load plans: {error}</p>}
+        {error && <p className="text-sm text-red-400">Couldn’t load plans: {error}</p>}
         {campaigns?.length === 0 && <p className="text-sm text-neutral-500 px-1">No plans yet.</p>}
         <nav className="space-y-1">
           {campaigns?.map((c) => (
             <div
               key={c.id}
               className={`group relative rounded-lg border transition-colors ${
-                c.id === selectedId ? 'bg-white border-neutral-300 shadow-sm' : 'border-transparent hover:bg-white'
+                c.id === selectedId ? 'bg-card border-neutral-300 shadow-sm' : 'border-transparent hover:bg-card'
               }`}
             >
               <button onClick={() => c.id !== selectedId && mayLeave() && setSelectedId(c.id)} className="w-full text-left rounded-lg pl-3 pr-9 py-2">
@@ -422,7 +422,7 @@ export default function AgentView({ onOpenBrand }: { onOpenBrand: () => void }) 
                 disabled={deletingId === c.id || (AGENT_MODE === 'api' && ['researching', 'planning', 'creating'].includes(c.status) && !isStuck(c, now))}
                 aria-label={`Delete plan for ${dateRange(c.dates)}`}
                 title="Delete plan"
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-md text-neutral-400 hover:text-red-600 hover:bg-red-50 focus:opacity-100 lg:opacity-0 group-hover:opacity-100 disabled:opacity-30 disabled:hover:text-neutral-400 disabled:hover:bg-transparent"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-md text-neutral-400 hover:text-red-400 hover:bg-red-400/15 focus:opacity-100 lg:opacity-0 group-hover:opacity-100 disabled:opacity-30 disabled:hover:text-neutral-400 disabled:hover:bg-transparent"
               >
                 <Trash2 size={14} />
               </button>
@@ -444,8 +444,8 @@ export default function AgentView({ onOpenBrand }: { onOpenBrand: () => void }) 
           />
         ) : (
           campaigns && (
-            <div className="bg-white rounded-xl border border-neutral-200 py-16 px-6 text-center text-neutral-500 space-y-2">
-              <Sparkles size={32} className="mx-auto text-brand-500" />
+            <div className="bg-card rounded-xl border border-neutral-200 py-16 px-6 text-center text-neutral-500 space-y-2">
+              <Sparkles size={32} className="mx-auto text-lilac" />
               <p className="font-medium text-neutral-800">Let the agent plan your posts</p>
               <p className="text-sm">Pick dates, and it researches trends and suggests one idea per date for you to approve.</p>
             </div>

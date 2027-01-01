@@ -11,7 +11,7 @@ interface Props {
 
 export default function PreviewPanel({ post, profile, onEdit }: Props) {
   return (
-    <aside className="bg-white rounded-xl border border-neutral-200 p-4 h-full min-h-0 flex flex-col">
+    <aside className="bg-card rounded-xl border border-neutral-200 p-4 h-full min-h-0 flex flex-col">
       <div className="flex items-center justify-between mb-4">
         <h2 className="font-semibold">Preview</h2>
         {post && (

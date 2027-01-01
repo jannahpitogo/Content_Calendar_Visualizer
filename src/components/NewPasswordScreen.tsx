@@ -31,7 +31,7 @@ export default function NewPasswordScreen({ onDone }: { onDone: () => void }) {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
-        {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+        {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
         <button disabled={busy} className={primaryButton}>
           {busy ? 'Saving…' : 'Save password'}
         </button>
