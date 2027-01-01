@@ -4,6 +4,7 @@ import { Check, ChevronLeft, ChevronRight, Loader2, MessageSquare, Pencil, Plus,
 import { AGENT_COMMAND, AGENT_MODE, approveDesign, designFeedback, reopenDraft, saveDraft } from '../lib/agent'
 import { errorMessage } from '../lib/errors'
 import type { BrandKit, Post } from '../lib/types'
+import { useUnsaved } from '../lib/unsaved'
 import { fullCaption, MAX_CAPTION, parseHashtags, slideCount, SPEC, STYLES, type FieldSpec, type Slide, type Style, type TemplateFields, type TemplateId } from '../templates/fields.mjs'
 import TemplatePreview from '../templates/TemplatePreview'
 
@@ -101,6 +102,7 @@ export default function DesignCard({ post, kit, awaitingRewrite, onChanged }: Pr
     caption !== (post.caption ?? '') ||
     hashtags !== post.hashtags.join(' ') ||
     altText !== (post.alt_text ?? '')
+  useUnsaved(dirty || (giving && feedback.trim() !== ''))
   const slides = slideCount(templateId, fields)
   const shownSlide = Math.min(slide, slides - 1)
   const edits = () => ({ caption, hashtags: parseHashtags(hashtags), alt_text: altText, template_fields: fields })

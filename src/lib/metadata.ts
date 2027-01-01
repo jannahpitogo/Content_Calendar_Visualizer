@@ -1,5 +1,7 @@
-// Removes location, camera details and other embedded information from JPEG, PNG and WebP images,
-// without re-compressing them. Only the rotation is kept, so photos still display the right way up.
+// Removes location, camera details and other embedded information from images and videos, without
+// re-compressing them. Only the rotation is kept, so photos still display the right way up.
+
+import { blankIsoMetadata, isIsoMedia } from './isoMetadata'
 
 type Bytes = Uint8Array<ArrayBuffer>
 
@@ -146,11 +148,36 @@ function webp(b: Bytes): Bytes[] | null {
   return [start, ...chunks]
 }
 
+/** Application blocks that hold the looping and colour settings rather than information about the file */
+const GIF_KEPT = ['NETSCAPE2.0', 'ANIMEXTS1.0', 'ICCRGBG1012']
+
+function gif(b: Bytes): Bytes[] | null {
+  const colours = (flags: number) => (flags & 0x80 ? 3 << ((flags & 7) + 1) : 0)
+  let i = 13 + colours(b[10])
+  const parts: Bytes[] = [b.subarray(0, i)]
+  while (i < b.length) {
+    const start = i
+    const kind = b[i]
+    if (kind === 0x3b) return [...parts, b.subarray(i, i + 1)]
+    if (kind === 0x2c) i += 11 + colours(b[i + 9]) // a frame
+    else if (kind === 0x21) i += 2
+    else return null
+    while (b[i]) i += b[i] + 1 // its data, in blocks that start with their length; 0 ends it
+    if (i >= b.length) return null
+    i++
+    const label = b[start + 1]
+    const drop = kind === 0x21 && (label === 0xfe || (label === 0xff && !GIF_KEPT.includes(textAt(b, start + 3, 11))))
+    if (!drop) parts.push(b.subarray(start, i))
+  }
+  return null
+}
+
 /** Picks the cleaner from the file's contents: its name and type can be wrong. */
 function cleanerFor(b: Bytes) {
   if (b[0] === 0xff && b[1] === 0xd8) return jpeg
   if (textAt(b, 0, 4) === '\x89PNG') return png
   if (textAt(b, 0, 4) === 'RIFF' && textAt(b, 8, 4) === 'WEBP') return webp
+  if (textAt(b, 0, 4) === 'GIF8') return gif
   return null
 }
 
@@ -163,31 +190,33 @@ async function redraw(file: Blob): Promise<Blob | null> {
     canvas.height = image.height
     canvas.getContext('2d')!.drawImage(image, 0, 0)
     image.close()
-    return await new Promise((resolve) => canvas.toBlob(resolve, file.type, 0.92))
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, file.type, 0.92))
+    return blob?.type === file.type ? blob : null // browsers fall back to PNG for types they can't write
   } catch {
     return null
   }
 }
 
-const CLEANED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
-
 /**
  * Returns a copy without metadata. An image that can't be cleaned directly is drawn again, and if that
- * fails too this throws, so a photo's location is never uploaded unnoticed. GIF, AVIF and video files
- * are returned unchanged.
+ * fails too (or it's a video) this throws, so a location is never uploaded unnoticed. Only WebM videos are
+ * returned unchanged: phones and cameras don't record them.
  */
 export async function stripMetadata(file: Blob): Promise<Blob> {
-  if (!file.type.startsWith('image/')) return file
+  const isVideo = file.type.startsWith('video/')
   const bytes = new Uint8Array(await file.arrayBuffer())
-  const clean = cleanerFor(bytes)
-  if (!clean && !CLEANED_TYPES.includes(file.type)) return file
+  if (isVideo && textAt(bytes, 0, 4) === '\x1a\x45\xdf\xa3') return file
   let parts: Bytes[] | null = null
   try {
-    parts = clean?.(bytes) ?? null
-  } catch {
-    // Damaged file: drawn again below
+    if (isIsoMedia(bytes)) {
+      blankIsoMetadata(bytes, isVideo)
+      parts = [bytes]
+    } else if (!isVideo) parts = cleanerFor(bytes)?.(bytes) ?? null
+  } catch (e) {
+    console.warn('Couldn’t remove the metadata directly', e)
   }
   if (parts) return new Blob(parts, { type: file.type })
+  if (isVideo) throw new Error('This video’s location details can’t be removed. Export it again as an MP4 and try again.')
   const redrawn = await redraw(file)
   if (!redrawn) throw new Error('This image looks damaged, so its location details can’t be removed. Save it as a new JPEG or PNG and try again.')
   return redrawn

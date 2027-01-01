@@ -4,6 +4,7 @@ import { emptyBrandKit, FONTS, getBrandKit, saveBrandKit } from '../lib/brand'
 import { errorMessage } from '../lib/errors'
 import { loadFonts } from '../lib/fonts'
 import type { BrandColors, BrandKit } from '../lib/types'
+import { useUnsaved } from '../lib/unsaved'
 import { parseHashtags } from '../templates/fields.mjs'
 
 const COLOR_LABELS: Record<keyof BrandColors, string> = {
@@ -74,7 +75,7 @@ const fromDraft = (d: Draft): BrandKit => ({
   default_hashtags: parseHashtags(d.default_hashtags),
 })
 
-export default function BrandKitView({ onDirtyChange }: { onDirtyChange: (dirty: boolean) => void }) {
+export default function BrandKitView() {
   const [saved, setSaved] = useState<Draft | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [logo, setLogo] = useState<File | null>(null)
@@ -113,19 +114,7 @@ export default function BrandKitView({ onDirtyChange }: { onDirtyChange: (dirty:
 
   const dirty = Boolean(logo) || removeLogo || JSON.stringify(draft) !== JSON.stringify(saved)
 
-  // The app asks before switching tabs with unsaved changes
-  useEffect(() => {
-    onDirtyChange(dirty)
-    return () => onDirtyChange(false)
-  }, [dirty, onDirtyChange])
-
-  // Warn before leaving the page with unsaved changes
-  useEffect(() => {
-    if (!dirty) return
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault()
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
-  }, [dirty])
+  useUnsaved(dirty)
 
   if (!draft) {
     return error ? (

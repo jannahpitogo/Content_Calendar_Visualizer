@@ -7,13 +7,13 @@ import TemplateCanvas, { HEIGHT, WIDTH } from '../templates/TemplateCanvas'
 import { loadFonts } from './fonts'
 import type { BrandKit } from './types'
 
-/** Waits for every image inside the node (the logo) so it isn't missing from the render. */
-function imagesLoaded(node: HTMLElement) {
-  return Promise.all(
-    [...node.querySelectorAll('img')].map((img) =>
-      img.complete ? Promise.resolve() : new Promise<void>((done) => ((img.onload = () => done()), (img.onerror = () => done()))),
-    ),
-  )
+/** Waits for the logo and background. Stops if one can't be loaded, so a post is never saved without it. */
+async function imagesLoaded(node: HTMLElement) {
+  try {
+    await Promise.all([...node.querySelectorAll('img')].map((img) => img.decode()))
+  } catch {
+    throw new Error('The logo or a background image couldn’t be loaded, so the post wasn’t approved. Check your connection and try again.')
+  }
 }
 
 /**

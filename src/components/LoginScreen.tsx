@@ -73,7 +73,7 @@ export default function LoginScreen() {
     setNotice(
       mode === 'register'
         ? 'Check your email for a confirmation link, then log in. Nothing arrived? You may already have an account.'
-        : 'If that email has an account, a reset link is on its way. Open it in this browser.',
+        : 'If that email has an account, a reset link is on its way. Open it in this browser. You can then log in with your email.',
     )
   }
 
@@ -97,7 +97,18 @@ export default function LoginScreen() {
     <AuthCard subtitle={TEXT[mode].subtitle}>
       {notice && <p role="status" className="text-sm text-green-700">{notice}</p>}
       <form onSubmit={submit} className="space-y-3">
-        {mode !== 'forgot' && (
+        {mode === 'login' && (
+          <Field
+            label="Username or email"
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            maxLength={254}
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+          />
+        )}
+        {mode === 'register' && (
           <Field
             label="Username"
             autoComplete="username"

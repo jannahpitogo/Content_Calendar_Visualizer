@@ -82,11 +82,15 @@ Set `VITE_AGENT_MODE=api` in `.env`, then:
    ```sh
    npx supabase secrets set ANTHROPIC_API_KEY=<your key> --project-ref <your-project-ref>
    ```
-2. Deploy the agent functions (they require a signed-in user):
+2. Set who may run the agent. Without this, the functions refuse everyone:
+   ```sh
+   npx supabase secrets set AGENT_OWNER_EMAIL=<the email you sign in to the app with> --project-ref <your-project-ref>
+   ```
+3. Deploy the agent functions (they require a signed-in user):
    ```sh
    npx supabase functions deploy agent-research agent-plan agent-revise --project-ref <your-project-ref>
    ```
-3. In the app, fill in the **Brand** tab (at least your niche), then open **Agent → New plan**.
+4. In the app, fill in the **Brand** tab (at least your niche), then open **Agent → New plan**.
 
 Each plan runs Claude Opus 5.5 with web search; the Agent tab shows a rough cost per plan. On Supabase's free plan a function can work for about 150 seconds, which is why a plan is limited to 14 dates.
 
@@ -110,11 +114,13 @@ Use the publishable (anon) key, never the secret or service-role key.
 ## Deploying
 `dist/` is a static site that any static host can serve from the root of a domain. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` before building, then add the deployed URL to Google's **Authorized JavaScript origins** and Supabase's **Site URL** and **Redirect URLs**.
 
+`vercel.json` sets the security headers on Vercel. Its `Content-Security-Policy` names this project's Supabase address: **change it if you use another Supabase project**, or the browser will block the app's requests. Any other host needs the same headers set up its own way.
+
 ## Usage
-- **Accounts:** register with a username, email and password, confirm the email, then log in with the username and password. Or continue with Google.
+- **Accounts:** register with a username, email and password, confirm the email, then log in with the username (or the email) and password. Or continue with Google.
 - **Forgot password:** enter your email, then open the link in the same browser.
 - **Calendar:** click a date to create a post with a title, caption and image or video. Click a post to preview it; use **Edit** to change or delete it.
-- **Uploads:** JPEG, PNG, GIF, WebP or AVIF images, or MP4, M4V, WebM or MOV videos, up to 50 MB. Location and camera details are removed from JPEG, PNG and WebP images before upload, but **not from GIF, AVIF or video files**.
+- **Uploads:** JPEG, PNG, GIF, WebP or AVIF images, or MP4, M4V, WebM or MOV videos, up to 50 MB. Location and camera details are removed before upload, along with any subtitle or sensor tracks in a video. **WebM videos are the exception** and are uploaded as they are.
 - **Profile:** a 3-column grid, newest first. Click a tile to open the post. Name and photo start from your Google account; **Edit profile** overrides them in this browser only.
 - **Sign out** with the icon in the top-right corner. It signs out this device only.
 

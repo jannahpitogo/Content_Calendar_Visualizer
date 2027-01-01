@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { format } from 'date-fns'
 import { Plus } from 'lucide-react'
@@ -17,6 +17,7 @@ import { getBrandKit } from './lib/brand'
 import { useProfile } from './lib/profile'
 import { isConfigured } from './lib/supabase'
 import type { Post } from './lib/types'
+import { mayLeave } from './lib/unsaved'
 
 // The calendar library is large, so it's downloaded only after sign-in
 const CalendarView = lazy(() => import('./components/CalendarView'))
@@ -80,12 +81,6 @@ function Workspace({ user }: { user: User }) {
       active = false
     }
   }, [agentAllowed, view])
-
-  const brandDirty = useRef(false)
-  const trackBrandChanges = useCallback((dirty: boolean) => {
-    brandDirty.current = dirty
-  }, [])
-  const mayLeave = () => !brandDirty.current || confirm('Discard your unsaved brand kit changes?')
 
   function changeView(next: View) {
     if (next !== view && mayLeave()) setView(next)
@@ -151,13 +146,13 @@ function Workspace({ user }: { user: User }) {
       ) : view === 'agent' && agentAllowed ? (
         <ErrorBoundary key="agent" fallback={<LoadFailed what="agent" />}>
           <Suspense fallback={<p className="text-sm text-neutral-500">Loading agent…</p>}>
-            <AgentView onOpenBrand={() => setView('brand')} />
+            <AgentView onOpenBrand={() => changeView('brand')} />
           </Suspense>
         </ErrorBoundary>
       ) : view === 'brand' && agentAllowed ? (
         <ErrorBoundary key="brand" fallback={<LoadFailed what="brand kit" />}>
           <Suspense fallback={<p className="text-sm text-neutral-500">Loading brand kit…</p>}>
-            <BrandKitView onDirtyChange={trackBrandChanges} />
+            <BrandKitView />
           </Suspense>
         </ErrorBoundary>
       ) : null}
