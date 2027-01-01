@@ -7,6 +7,7 @@ import { getBrandKit } from '../lib/brand'
 import { loadFonts } from '../lib/fonts'
 import { errorMessage } from '../lib/errors'
 import type { BrandKit, Campaign, CampaignStatus } from '../lib/types'
+import { mayLeave } from '../lib/unsaved'
 import ConceptCard from './ConceptCard'
 import DesignCard from './DesignCard'
 import NewCampaignModal from './NewCampaignModal'
@@ -115,18 +116,22 @@ function CampaignDetail({ id, onDeleted, onUpdate }: { id: string; onDeleted: ()
 
   // The brand kit and its fonts, for the design previews
   const [kit, setKit] = useState<BrandKit | null>(null)
+  const [kitProblem, setKitProblem] = useState<string | null>(null)
+  const [kitAttempt, setKitAttempt] = useState(0)
   useEffect(() => {
     let active = true
     getBrandKit()
       .then(async (k) => {
         if (k) await loadFonts(k.heading_font, k.body_font)
-        if (active) setKit(k)
+        if (!active) return
+        setKit(k)
+        setKitProblem(k ? null : 'Fill in your brand kit in the Brand tab to see the designs.')
       })
-      .catch(() => {})
+      .catch((e) => active && setKitProblem(`Couldn’t load your brand kit: ${errorMessage(e)}`))
     return () => {
       active = false
     }
-  }, [])
+  }, [kitAttempt])
   const now = useNow()
   const [section, setSection] = useState<'ideas' | 'posts' | 'trends'>('ideas')
   const [busy, setBusy] = useState(false)
@@ -240,7 +245,7 @@ function CampaignDetail({ id, onDeleted, onUpdate }: { id: string; onDeleted: ()
               key={key}
               role="tab"
               aria-selected={active === key}
-              onClick={() => setSection(key)}
+              onClick={() => key !== active && mayLeave() && setSection(key)}
               className={`px-4 py-2 text-sm font-medium whitespace-nowrap -mb-px border-b-2 ${
                 active === key ? 'border-brand-500 text-neutral-900' : 'border-transparent text-neutral-500 hover:text-neutral-900'
               }`}
@@ -325,6 +330,19 @@ function CampaignDetail({ id, onDeleted, onUpdate }: { id: string; onDeleted: ()
                 />
               ))}
             </div>
+          ) : kitProblem ? (
+            <p role="alert" className="text-sm text-red-600">
+              {kitProblem}{' '}
+              <button
+                onClick={() => {
+                  setKitProblem(null)
+                  setKitAttempt((n) => n + 1)
+                }}
+                className="font-semibold underline"
+              >
+                Try again
+              </button>
+            </p>
           ) : (
             <p className="text-sm text-neutral-500">Loading designs…</p>
           )}
@@ -393,7 +411,7 @@ export default function AgentView({ onOpenBrand }: { onOpenBrand: () => void }) 
                 c.id === selectedId ? 'bg-white border-neutral-300 shadow-sm' : 'border-transparent hover:bg-white'
               }`}
             >
-              <button onClick={() => setSelectedId(c.id)} className="w-full text-left rounded-lg pl-3 pr-9 py-2">
+              <button onClick={() => c.id !== selectedId && mayLeave() && setSelectedId(c.id)} className="w-full text-left rounded-lg pl-3 pr-9 py-2">
                 <span className="block text-sm font-medium">{dateRange(c.dates)}</span>
                 <span className="block text-xs text-neutral-500">
                   {STATUS[c.status].label} · created {format(parseISO(c.created_at), 'MMM d')}
@@ -445,7 +463,7 @@ export default function AgentView({ onOpenBrand }: { onOpenBrand: () => void }) 
           onStarted={(c) => {
             setCreating(false)
             setCampaigns((list) => [c, ...(list ?? [])])
-            setSelectedId(c.id)
+            if (mayLeave()) setSelectedId(c.id)
           }}
         />
       )}

@@ -28,6 +28,18 @@ export const supabase = createClient(url || 'http://localhost', key || 'missing-
   auth: { flowType: 'pkce' },
 })
 
+// An email link only works in the browser that asked for it, which holds the matching secret. Elsewhere the
+// client leaves the link unused without an error, so say what happened. This runs before the login screen shows.
+const hasCode = () => new URLSearchParams(window.location.search).has('code')
+if (hasCode()) {
+  supabase.auth.initialize().then(({ error }) => {
+    if (!error && !hasCode()) return // signed in
+    window.history.replaceState(null, '', window.location.pathname)
+    redirectError =
+      'This link only works in the browser where you asked for it. Resetting your password? Request a new link here. Confirming your email? That’s done, so just log in.'
+  })
+}
+
 // Set when the page was opened from a password reset email, and kept in storage so that reloading
 // doesn't skip choosing a new password. Listening here, before React renders, means the event can't be missed.
 const RECOVERY_KEY = 'content-calendar-recovery'

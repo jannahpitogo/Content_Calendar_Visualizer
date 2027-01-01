@@ -1,4 +1,4 @@
-// Signs in with a username. The email behind a username is looked up here and never sent to the browser.
+// Signs in with a username or an email. The email behind a username is looked up here and never sent to the browser.
 // Deploy: supabase functions deploy login --no-verify-jwt
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { cors, reply } from '../_shared/http.ts'
@@ -30,7 +30,9 @@ Deno.serve(async (req) => {
     const username = typeof body?.username === 'string' ? body.username.trim().toLowerCase() : ''
     const password = typeof body?.password === 'string' ? body.password : ''
     const captchaToken = typeof body?.captchaToken === 'string' ? body.captchaToken : undefined
-    if (!/^[a-z0-9_]{3,20}$/.test(username) || !password || password.length > 72) return rejected()
+    // Accounts made with Google have no username, so an email works too
+    const isEmail = username.length <= 254 && /^[^\s@]+@[^\s@]+$/.test(username)
+    if (!(isEmail || /^[a-z0-9_]{3,20}$/.test(username)) || !password || password.length > 72) return rejected()
 
     const ip =
       req.headers.get('cf-connecting-ip') ?? req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? 'unknown'
@@ -39,7 +41,7 @@ Deno.serve(async (req) => {
     if (!attempt.data) return reply(429, { error: 'too_many_attempts' })
 
     // Unknown usernames still go through a password check, so response time doesn't give them away
-    const email = (await emailFor(username)) ?? `${crypto.randomUUID()}@example.com`
+    const email = isEmail ? username : ((await emailFor(username)) ?? `${crypto.randomUUID()}@example.com`)
     const auth = createClient(url, anonKey, options)
     const { data, error } = await auth.auth.signInWithPassword({ email, password, options: { captchaToken } })
     if (error || !data.session) {

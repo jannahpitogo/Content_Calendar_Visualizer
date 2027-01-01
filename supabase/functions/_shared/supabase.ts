@@ -18,12 +18,13 @@ export async function requireUser(req: Request): Promise<User | null> {
 }
 
 /**
- * Whether this user may run the agent. Set the AGENT_OWNER_EMAIL function secret to limit it to one
- * account; with no secret set, any signed-in user may.
+ * Whether this user may run the agent: only the account in the AGENT_OWNER_EMAIL function secret.
+ * With no secret set nobody may, so a missing setting can't let strangers spend your API credit.
  */
 export function isAgentOwner(user: User): boolean {
   const owner = Deno.env.get('AGENT_OWNER_EMAIL')?.trim().toLowerCase()
-  return !owner || user.email?.trim().toLowerCase() === owner
+  if (!owner) console.error('AGENT_OWNER_EMAIL is not set, so nobody can run the agent')
+  return Boolean(owner) && user.email?.trim().toLowerCase() === owner
 }
 
 /** Calls another agent function as the same user. It replies at once and works in the background. */

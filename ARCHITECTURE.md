@@ -47,7 +47,7 @@ React 19, TypeScript, Vite, Tailwind CSS 4, FullCalendar 7, Supabase (`@supabase
 | `src/lib/posts.ts` | Post queries, file validation, upload and cleanup |
 | `src/lib/thumbnail.ts` | Makes small JPEG copies of images in the browser |
 | `src/lib/profile.ts` | Profile defaults from Google plus local edits |
-| `src/lib/metadata.ts` | Removes location and camera details from images before upload |
+| `src/lib/metadata.ts` | Removes location and camera details from images and videos before upload (`isoMetadata.ts` handles MP4, MOV and AVIF) |
 | `src/lib/errors.ts` | Reads the message from any kind of error |
 | `src/lib/types.ts` | `Post` and `PostInput` |
 | `supabase/` | Schema for new projects and migrations for existing ones |
@@ -87,7 +87,7 @@ Files live in the `media` bucket at `<user id>/<random uuid>.<ext>`, with thumbn
 - **Posts:** row-level security limits every operation to the owner. Signed-out visitors have no table access.
 - **Files:** only the owner can list, upload, replace or delete files in their folder. The bucket is public, so **anyone with a file's exact URL can view it**.
 - **Uploads:** 50 MB and an allowed list of image and video types, enforced by the bucket. The browser check in `lib/posts.ts` only gives earlier feedback.
-- **Image metadata:** location and camera details are stripped from JPEG, PNG and WebP in the browser, and an image that can't be cleaned is refused; GIF, AVIF and video files are uploaded as they are.
+- **Image metadata:** location and camera details are stripped from images and videos in the browser, and a file that can't be cleaned is refused. WebM videos are uploaded as they are.
 - **Keys:** the app uses the publishable (anon) key, which is safe to ship. Never put a secret or service-role key in a `VITE_` variable.
 
 The allowed types are listed in both `src/lib/posts.ts` and `supabase/`. Change them together.
@@ -124,7 +124,7 @@ The calendar library is downloaded only after sign-in (`lazy` import in `App.tsx
 ## Known limitations
 
 - No automated tests.
-- Google accounts have no username and can't add one.
+- Google accounts have no username and can't add one. After setting a password they log in with their email.
 - Registering again before confirming keeps the first username.
 - Closing the tab mid-upload can leave unused files in storage.
 - Deleting a user in Supabase removes their posts but not their files.
